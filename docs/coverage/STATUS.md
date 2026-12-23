@@ -14,8 +14,8 @@
 - Bytes executáveis medidos: **5246976**.
 - Bytes físicos UPX1 (compactados, NÃO decodificados): **2095104**.
 - Módulos UPX com código original não recuperado: **2**.
-- Bytes de janelas estruturalmente desmontadas: **1875**.
-- Fração das janelas sobre o denominador conhecido: **0.03573487%**.
+- Bytes de janelas estruturalmente desmontadas: **1887**.
+- Fração das janelas sobre o denominador conhecido: **0.03596357%**.
 - Denominador global do produto fechado: **não**.
 - Engenharia reversa integral certificada: **não**.
 
@@ -27,7 +27,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 
 | Componente | Bytes executáveis conhecidos | Bytes de janelas | Percentual local | Semântica |
 |---|---:|---:|---:|---|
-| DFSTD_MAIN | 5246976 | 1875 | 0.03573487% | partial |
+| DFSTD_MAIN | 5246976 | 1887 | 0.03596357% | partial |
 | CLOUD_INSTALLER | desconhecido | 0 | — | unmeasured |
 | RSC_WU_CMD_LINE | desconhecido | 0 | — | unmeasured |
 
@@ -48,6 +48,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 - TsiLang SIB translation records are not parsed beyond exact format header
 - CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified
 - FUN_00761384 (VA 0x761384) is identified as a likely printf-style format-string interpreter but not structurally decoded: its indirect jump table (0x761474) leaves 665 of 775 decoded instructions unreachable to the bounded CFG tool
+- FUN_0075DD30 (VA 0x75dd30) is identified with high confidence as the Borland/Delphi System.FillChar/FillWord runtime implementation but not structurally decoded: its Duff's-device-style computed jump (0x75dd8a) leaves 21 of 54 decoded instructions unreachable to the bounded CFG tool
 
 ## Engenharia de loop — próximos alvos
 

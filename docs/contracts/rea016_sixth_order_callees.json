@@ -1,0 +1,89 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "resolved_import_thunks": [
+    {
+      "id": "THUNK_00900D7A",
+      "thunk_va": "0x00900D7A",
+      "thunk_bytes": "ff2580679a0000",
+      "dll": "KERNEL32.DLL",
+      "symbol": "EnterCriticalSection",
+      "iat_va": "0x00A16780",
+      "method": "tools.rea_contract_trace.resolve_iat_jump (all_import_slots + import-directory walk)",
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fifth_order_callees.json",
+        "caller": "FUN_0076ADAC",
+        "site_va": "0x0076ADB3",
+        "note": "Resolves the hypothesis already recorded for FUN_0076ADAC with an authoritative, symbol-level result from the PE import directory, not a calling-convention guess."
+      },
+      "observations": [
+        "Not a function with a CFG: a single 6-byte 'jmp DWORD PTR ds:[0xa16780]' instruction, the standard x86 PE32 import-thunk shape, with no ret and no body to decode",
+        "Confirms FUN_0076ADAC's acquire-side hypothesis exactly: KERNEL32.DLL!EnterCriticalSection"
+      ],
+      "uncertainties": []
+    },
+    {
+      "id": "THUNK_0090104A",
+      "thunk_va": "0x0090104A",
+      "thunk_bytes": "ff254c699a0000",
+      "dll": "KERNEL32.DLL",
+      "symbol": "LeaveCriticalSection",
+      "iat_va": "0x00A1694C",
+      "method": "tools.rea_contract_trace.resolve_iat_jump (all_import_slots + import-directory walk)",
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fifth_order_callees.json",
+        "caller": "FUN_0076ADBC",
+        "site_va": "0x0076ADC3",
+        "note": "Resolves the hypothesis already recorded for FUN_0076ADBC with an authoritative, symbol-level result from the PE import directory, not a calling-convention guess."
+      },
+      "observations": [
+        "Not a function with a CFG: a single 6-byte 'jmp DWORD PTR ds:[0xa1694c]' instruction, the standard x86 PE32 import-thunk shape, with no ret and no body to decode",
+        "Confirms FUN_0076ADBC's release-side hypothesis exactly: KERNEL32.DLL!LeaveCriticalSection"
+      ],
+      "uncertainties": []
+    }
+  ],
+  "contracts": [],
+  "not_decoded": [
+    {
+      "id": "FUN_0075DD30",
+      "entry_va": "0x0075DD30",
+      "stop_exclusive_va": "0x0075DDCB",
+      "reason": "indirect_jump",
+      "tool_result": {
+        "decoded_instructions": 54,
+        "reachable_instructions": 33,
+        "unreachable_instructions": 21,
+        "unresolved_edges": [{"reason": "indirect_jump", "va": "0x0075DD8A"}],
+        "loop_back_edges": [{"from_va": "0x0075DD6C", "to_va": "0x0075DD62", "type": "natural_loop_back_edge_candidate"}]
+      },
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fifth_order_callees.json",
+        "caller": "FUN_0075DDCB",
+        "site_va": "0x0075DDD7",
+        "note": "The real FillChar body that FUN_0075DDCB forwards EAX/EDX/CL into."
+      },
+      "observations": [
+        "Manual disassembly identifies this with high confidence as the classic Borland/Delphi System.FillChar/FillWord runtime implementation: an x87 FPU chunked-store loop (fld/fst QWORD, one genuine backward edge at 0x75dd6c->0x75dd62) for counts of 32+ bytes, falling through for smaller counts to a Duff's-device-style computed jump (`lea edx,[edx*2+0x75ddca]; jmp edx`) into an unrolled sequence of 16-bit word stores -- a well-known, publicly documented compiler-runtime pattern, not proprietary Faronics code",
+        "NOT added to docs/coverage/scope.json as a decoded_interval: the computed jump leaves 21 of 54 decoded instructions unreachable to the bounded CFG tool, the same bar FUN_00761384 failed to meet in docs/contracts/rea016_fourth_order_callees.json",
+        "Recorded here as a second honest negative result, this time with a confident pattern-based identification despite the tool's reachability gap"
+      ],
+      "uncertainties": [
+        "The unrolled tail's individual byte offsets are not enumerated instruction-by-instruction here",
+        "Whether this is exactly System.FillChar, System.FillWord, or a shared internal primitive behind both is not established by this window alone"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode, local CFG, and PE import-directory resolution",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}
