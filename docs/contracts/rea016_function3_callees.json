@@ -1,0 +1,81 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0076B0D8",
+      "entry_va": "0x0076B0D8",
+      "stop_exclusive_va": "0x0076B0FD",
+      "candidate_prologue": true,
+      "instructions": 17,
+      "reachable_instructions": 17,
+      "basic_blocks": 3,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076B0F3", "target_va": "0x0076B090"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3.json",
+        "caller": "FUN_0076AEE4",
+        "site_va": "0x0076AEF2",
+        "note": "Called from FUN_0076AEE4 (REA-016, decoded first) with its single stack argument forwarded as a pointer."
+      },
+      "observations": [
+        "[EBP+0x08] dereferenced as a pointer; first DWORD compared against a fixed data value at 0x9d73a4",
+        "Two early returns (EAX=0 or a computed difference) depending on the comparison outcome",
+        "No loop, no imported API call, no unresolved branch inside the window"
+      ],
+      "uncertainties": [
+        "Semantics of the external callee 0x76b090 and of the data value at 0x9d73a4 are not established here",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0076AEAC",
+      "entry_va": "0x0076AEAC",
+      "stop_exclusive_va": "0x0076AEE2",
+      "candidate_prologue": true,
+      "instructions": 25,
+      "reachable_instructions": 25,
+      "basic_blocks": 4,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076AEBC", "target_va": "0x0076A868"},
+        {"site_va": "0x0076AED0", "target_va": "0x0076AE4C"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3.json",
+        "caller": "FUN_0076AEE4",
+        "site_va": "0x0076AEFF",
+        "note": "Called from FUN_0076AEE4 (REA-016, decoded first) with the first callee's result forwarded as a pointer."
+      },
+      "observations": [
+        "[EBP+0x08] tested for non-zero before an allocation-sized call (push 0x58, push 0x30) to 0x76a868",
+        "Allocated pointer offset by 0x24 and forwarded, with a fixed literal 0x9d71d5, to 0x76ae4c",
+        "Returns either the offset pointer or zero depending on the initial non-zero test"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76a868 and 0x76ae4c, and the meaning of the literal at 0x9d71d5, are not established here",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}

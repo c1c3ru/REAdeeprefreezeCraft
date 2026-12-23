@@ -298,6 +298,8 @@ Evidências:
 Evidências:
 - [docs/analyses/FUNCTION_CFG_2026-12-23.md](../docs/analyses/FUNCTION_CFG_2026-12-23.md)
 - [docs/contracts/rea016_function3.json](../docs/contracts/rea016_function3.json)
+- [docs/analyses/FUNCTION_CFG_HASH_TIME_CALLEES_2026-12-23.md](../docs/analyses/FUNCTION_CFG_HASH_TIME_CALLEES_2026-12-23.md)
+- [docs/contracts/rea016_function3_callees.json](../docs/contracts/rea016_function3_callees.json)
 
 ### REA-017 — Certificar contratos, interfaces e equivalência comportamental integral
 

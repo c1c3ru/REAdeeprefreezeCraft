@@ -40,6 +40,7 @@ Laboratório de **engenharia reversa auditável** para análise de componentes d
 - [Evidências de desmontagem e CFG local](docs/analyses/CFG_LOCAL_2026-10-28.md).
 - `tools/rea_function_cfg.py`: grafo de fluxo por função delimitada, alcançabilidade, blocos básicos, dominadores, desvios retroativos e dependências de parâmetros x86.
 - [Etapa 5: duas funções e contratos estruturais](docs/analyses/FUNCTION_CFG_2026-10-28.md) e [contratos JSON](docs/contracts/cycle5_functions.json).
+- REA-016: [quarta e quinta funções](docs/analyses/FUNCTION_CFG_HASH_TIME_CALLEES_2026-12-23.md) e [contratos JSON](docs/contracts/rea016_function3_callees.json) — os dois alvos de chamada da terceira função, deixados sem reivindicação no ciclo anterior; três novos alvos (`0x76b090`, `0x76a868`, `0x76ae4c`) ficam agora sem reivindicação.
 - REA-016: [terceira função com CFG delimitado](docs/analyses/FUNCTION_CFG_2026-12-23.md) e [contrato JSON](docs/contracts/rea016_function3.json), na mesma entrada já byte-pinada por REA-015/K; não fecha a cobertura integral de [#18](https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/18).
 - `tools/rea_contract_trace.py` — ciclo 6: extrai uma tabela de oito dwords, valida importações via IAT, registra a cadeia entre chamador, auxiliar e DeviceIoControl e os caminhos de volume candidatos.
 - [Relatório do ciclo 6](docs/analyses/CONTRACT_CHAIN_2026-10-28.md) e [checkpoint curado](docs/contracts/cycle6_findings.json).
