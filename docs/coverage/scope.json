@@ -145,7 +145,7 @@
     "Only two candidate functions of the main PE have bounded structural decoding",
     "No global function or instruction coverage; no semantic equivalence established",
     "Windows 7 SP1 x86/x64 dynamic validation is absent",
-    "TsiLang SIB translation records are not parsed beyond exact format header",
+    "TsiLang SIB TranslationData inner per-language key/value text layout is isolated by length and SHA-256 but not semantically decoded field-by-field",
     "CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified"
   ],
   "work_queue": [
@@ -188,9 +188,9 @@
       "sha256": "791d980f9f329d37d1abab02e334208991c68c162b086b68bbe975d73e1c74f3",
       "size_bytes": 152243,
       "header": "SIB file: TsiLang binary translation data",
-      "records_parsed": false,
+      "records_parsed": true,
       "semantic_role": "localization_data_candidate",
-      "evidence": "docs/coverage/REA015_RECURSIVE_DISCOVERY.md"
+      "evidence": "docs/coverage/REA015_U_TSILANG_STREAM.md"
     }
   ],
   "driver_provenance_checkpoint": {
