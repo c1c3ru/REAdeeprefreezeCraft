@@ -94,6 +94,24 @@
           "end_rva_exclusive": "0x360e0c",
           "method": "bounded_objdump_cfg",
           "evidence": "docs/analyses/FUNCTION_CFG_THIRD_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x36b2f4",
+          "end_rva_exclusive": "0x36b32c",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FOURTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x252a",
+          "end_rva_exclusive": "0x2539",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FOURTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x36a8cc",
+          "end_rva_exclusive": "0x36a971",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FOURTH_ORDER_CALLEES_2026-12-23.md"
         }
       ],
       "semantics_status": "partial",
@@ -202,11 +220,12 @@
     "Recursive resource/archive discovery is not closed",
     "Unknown executable section sizes for two embedded PEs",
     "Four driver filename references are not recovered driver binaries",
-    "Only twelve candidate functions of the main PE have bounded structural decoding",
+    "Only fifteen candidate functions of the main PE have bounded structural decoding",
     "No global function or instruction coverage; no semantic equivalence established",
     "Windows 7 SP1 x86/x64 dynamic validation is absent",
     "TsiLang SIB translation records are not parsed beyond exact format header",
-    "CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified"
+    "CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified",
+    "FUN_00761384 (VA 0x761384) is identified as a likely printf-style format-string interpreter but not structurally decoded: its indirect jump table (0x761474) leaves 665 of 775 decoded instructions unreachable to the bounded CFG tool"
   ],
   "work_queue": [
     {

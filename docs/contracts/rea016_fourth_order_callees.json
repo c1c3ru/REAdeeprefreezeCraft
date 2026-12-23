@@ -1,0 +1,144 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0076B2F4",
+      "entry_va": "0x0076B2F4",
+      "stop_exclusive_va": "0x0076B32C",
+      "candidate_prologue": true,
+      "instructions": 27,
+      "reachable_instructions": 27,
+      "basic_blocks": 3,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076B321", "target_va": "0x0076B158"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]", "[EBP+0x14]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_third_order_callees.json",
+        "caller": "FUN_0076AF0C",
+        "site_va": "0x0076AFD5",
+        "note": "Called from FUN_0076AF0C, gated on [EBP+0x10] non-zero and a flag at ds:0x9d73a8."
+      },
+      "observations": [
+        "Dispatcher with a hookable function pointer: if a global slot at ds:0x9d73a0 is non-zero, forwards all four arguments to it via an INDIRECT call; otherwise falls through to a direct call to the hardcoded default at 0x76b158 with the same four arguments",
+        "Two basic blocks each end in their own ret; both are reachable and both close the function cleanly in this window",
+        "No loop"
+      ],
+      "uncertainties": [
+        "Semantics of the hardcoded default 0x76b158, and of whatever may be installed at the override slot ds:0x9d73a0 at runtime, are not established here",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0040252A",
+      "entry_va": "0x0040252A",
+      "stop_exclusive_va": "0x00402539",
+      "candidate_prologue": false,
+      "instructions": 4,
+      "reachable_instructions": 4,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [],
+      "stack_argument_candidates": [],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_third_order_callees.json",
+        "callers": ["FUN_0076A8A4 (sites 0x0076A8A5, 0x0076A8BB)", "FUN_0076A9BC (unclaimed, site 0x0076A9C3)"],
+        "note": "Every caller immediately reads a fixed field ([EAX+0x50]) off this function's return value."
+      },
+      "observations": [
+        "Exactly 4 instructions, no branches: mov eax, ds:[0x90209f]; mov edx, fs:[0x2c]; mov eax, [edx+eax*4]; ret",
+        "fs:[0x2c] is the Windows Thread Environment Block's documented ThreadLocalStoragePointer field; ds:0x90209f is read as a TLS slot index",
+        "Shape matches the publicly documented Win32/Delphi-RTL thread-local-storage access pattern -- read this thread's TLS array, then index it by a fixed global slot number -- not a proprietary mechanism"
+      ],
+      "uncertainties": [
+        "What structure the returned per-thread pointer refers to, and what field [X+0x50] holds, are not established here",
+        "Absence of a standard prologue means this is a minimal leaf routine, not necessarily a Pascal-ABI function boundary in the usual sense"
+      ]
+    },
+    {
+      "id": "FUN_0076A8CC",
+      "entry_va": "0x0076A8CC",
+      "stop_exclusive_va": "0x0076A971",
+      "candidate_prologue": false,
+      "instructions": 61,
+      "reachable_instructions": 61,
+      "basic_blocks": 10,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076A8D3", "target_va": "0x0076ADAC"},
+        {"site_va": "0x0076A8EF", "target_va": "0x0075C540"},
+        {"site_va": "0x0076A900", "target_va": "0x0075DDCB"},
+        {"site_va": "0x0076A934", "target_va": "0x0075C540"},
+        {"site_va": "0x0076A942", "target_va": "0x0075C550"},
+        {"site_va": "0x0076A958", "target_va": "0x0075DDCB"},
+        {"site_va": "0x0076A967", "target_va": "0x0076ADBC"}
+      ],
+      "stack_argument_candidates": [],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_third_order_callees.json",
+        "caller": "FUN_0076A8A4",
+        "site_va": "0x0076A8B4",
+        "note": "Called from FUN_0076A8A4 only when its lazily-initialized cache field is zero. This decode directly confirms (via concrete calls, not just shape) that 0x75c540/0x75c550 are the GetMem/FreeMem wrappers contracted in docs/contracts/rea016_third_order_callees.json: this function calls both by address."
+      },
+      "observations": [
+        "Reuses a free-list head at ds:0xa0e540/0xa0e53c first (via the external helper 0x76adac); only calls GetMem (0x75c540) for a fixed-size allocation read from ds:0x9d77f4 when the free list is empty",
+        "Zero-fills several fields ([ebx+0x48],[ebx+0x4c],[ebx+0x58],[ebx+0x2c],[ebx+0x5c]) and conditionally calls 0x75ddcb (hypothesis: FillChar/memset) to clear the rest of the allocated block when a size field at [ebx+0x50] is non-zero",
+        "Calls FreeMem (0x75c550) if GetMem failed to return a value matching the field it just wrote, rolling back to a null result",
+        "Ends by releasing a lock/counter via 0x76adbc before returning"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76adac, 0x76adbc and 0x75ddcb are not established here",
+        "Whether this is a true object-pool allocator (get-or-create with a free list) is a hypothesis grounded in the concrete call shape, not a verified fact"
+      ]
+    }
+  ],
+  "not_decoded": [
+    {
+      "id": "FUN_00761384",
+      "entry_va": "0x00761384",
+      "stop_exclusive_va": "0x00761D48",
+      "reason": "indirect_jump",
+      "tool_result": {
+        "decoded_instructions": 775,
+        "reachable_instructions": 110,
+        "unreachable_instructions": 665,
+        "unresolved_edges": [{"reason": "indirect_jump", "va": "0x00761474"}]
+      },
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_third_order_callees.json",
+        "caller": "FUN_00760DE4",
+        "site_va": "0x00760E02",
+        "note": "Called from FUN_00760DE4 with a fixed format-string-like pointer and three forwarded arguments."
+      },
+      "observations": [
+        "Manual disassembly past the tool's reachable region shows a classic printf-style format-string scanner: a byte-by-byte loop over the input string, '%' escape handling, and a bounded switch (`jmp DWORD PTR [ecx*4+0x76147b]`, range-checked against 0x1b) over format-specifier characters, consistent with (not proven to be) a vsprintf/Format-style implementation",
+        "NOT added to docs/coverage/scope.json as a decoded_interval: the indirect jump table leaves 665 of 775 decoded instructions unreachable to the bounded CFG tool, so this does not meet the same-cycle bar (reachable_instructions == decoded_instructions, unresolved_edges == []) every other contract in this file meets",
+        "Recorded here as an honest negative result, not a decoded function"
+      ],
+      "uncertainties": [
+        "The full set of format-specifier branches behind the jump table is not enumerated here",
+        "Whether this is Delphi's SysUtils.Format, a C-runtime-style vsprintf, or a custom implementation is not established"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}
