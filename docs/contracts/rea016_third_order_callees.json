@@ -1,0 +1,148 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0076AF0C",
+      "entry_va": "0x0076AF0C",
+      "stop_exclusive_va": "0x0076B08F",
+      "candidate_prologue": true,
+      "instructions": 145,
+      "reachable_instructions": 145,
+      "basic_blocks": 19,
+      "backward_edges": [
+        {"from_va": "0x0076AFA3", "to_va": "0x0076AF7D", "type": "natural_loop_back_edge_candidate"},
+        {"from_va": "0x0076B071", "to_va": "0x0076B060", "type": "backward_edge_without_dominance"}
+      ],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076AFD5", "target_va": "0x0076B2F4"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_second_order_callees.json",
+        "caller": "FUN_0076B090",
+        "site_va": "0x0076B0B4",
+        "note": "This is the exact address immediately following FUN_0076AEE4's own window (stop_exclusive_va 0x0076AF0C in docs/contracts/rea016_function3.json); contiguous in the binary, not just in the call graph."
+      },
+      "observations": [
+        "First function in this entire call chain with internal loops: a natural back-edge at 0x76afa3->0x76af7d and a second backward edge at 0x76b071->0x76b060",
+        "Repeated unsigned division chains by 0x3c (60), 0x18 (24), 0x7 (7) and 0x88f8 (35064), consistent with (but not proven to be) decomposing a numeric day/time count into calendar-like fields",
+        "One conditional call to 0x76b2f4, gated on [EBP+0x10] being non-zero and a flag at ds:0x9d73a8 being non-zero",
+        "Writes a 9-dword buffer via rep movs from a local stack scratch area to [EBP+0x8] on two different exit paths"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76b2f4 are not established here",
+        "Whether the division chain truly decomposes a date/time value, or some other quantity using the same arithmetic shape, is a hypothesis",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0076A8A4",
+      "entry_va": "0x0076A8A4",
+      "stop_exclusive_va": "0x0076A8CA",
+      "candidate_prologue": false,
+      "instructions": 12,
+      "reachable_instructions": 12,
+      "basic_blocks": 3,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076A8A5", "target_va": "0x0040252A"},
+        {"site_va": "0x0076A8B4", "target_va": "0x0076A8CC"},
+        {"site_va": "0x0076A8BB", "target_va": "0x0040252A"}
+      ],
+      "stack_argument_candidates": [],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3_callees.json",
+        "caller": "FUN_0076A868",
+        "site_va": "0x0076A86D",
+        "note": "First callee invoked by FUN_0076A868; where the 0x30/0x58 size-literal arguments passed by its own callers are actually consumed, not in FUN_0076A868 itself."
+      },
+      "observations": [
+        "No standard push ebp/mov ebp,esp prologue -- opens directly with push ebx, a non-standard shape for this binary's otherwise consistent function prologues",
+        "Calls 0x40252a twice (likely a thread-local-storage-style context getter, given the consistent [EAX+0x50] field access both times) around a conditional call to 0x76a8cc that runs only if that field is zero",
+        "Classic lazily-initialized singleton/cache pattern: read a field, and only allocate/create via 0x76a8cc if it was never set"
+      ],
+      "uncertainties": [
+        "Semantics of 0x40252a and 0x76a8cc are not established here",
+        "Whether [EAX+0x50] is really a per-thread or per-instance cache slot is a hypothesis",
+        "Exact compiler-recognized function boundary; absence of a standard prologue makes this weaker than most prior candidates"
+      ]
+    },
+    {
+      "id": "FUN_0075C540",
+      "entry_va": "0x0075C540",
+      "stop_exclusive_va": "0x0075C550",
+      "candidate_prologue": true,
+      "instructions": 8,
+      "reachable_instructions": 8,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_second_order_callees.json",
+        "callers": ["FUN_0076A868 (site 0x0076A88B)"],
+        "note": "Single-argument wrapper; FUN_0076AEAC and FUN_0076B090 call 0x76a868 (not this function) with the 0x30/0x58 literals, which are forwarded down to 0x76a8a4/0x76a8cc instead."
+      },
+      "observations": [
+        "Forwards its single argument to an INDIRECT call through a fixed function-pointer slot at ds:0x9d5264, not a direct call -- rea_function_cfg's direct_calls list is correctly empty for this window",
+        "Three near-identical sibling wrappers immediately follow in the binary (0x75c550 -> ds:0x9d5260, one argument; 0x75c560 -> ds:0x9d5268, two arguments), and a fourth function at 0x75c578 initializes all of these pointer slots (0x9d5260, 0x9d5264, 0x9d5268, 0x9d526c, 0x9d5270) to fixed code addresses on first use",
+        "This shape -- a table of lazily-bound function pointers for single-argument allocate, single-argument free and two-argument reallocate -- is the publicly documented Borland/Delphi RTL memory-manager indirection pattern (System.GetMemoryManager / SetMemoryManager), not a proprietary Faronics mechanism"
+      ],
+      "uncertainties": [
+        "Whether this is literally Delphi's standard GetMem is a hypothesis grounded in the documented RTL shape, not a verified symbol match",
+        "The actual function bodies at 0x75c9d4/0x75c99c/0x75c9b8/0x75c9f8/0x75ca4c are not decoded here"
+      ]
+    },
+    {
+      "id": "FUN_00760DE4",
+      "entry_va": "0x00760DE4",
+      "stop_exclusive_va": "0x00760E0C",
+      "candidate_prologue": true,
+      "instructions": 17,
+      "reachable_instructions": 17,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x00760E02", "target_va": "0x00761384"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]"],
+      "cross_reference": {
+        "evidence": "docs/analyses/FUNCTION_CFG_SECOND_ORDER_CALLEES_2026-12-23.md",
+        "caller": "FUN_0076AE4C",
+        "site_va": "0x0076AE9D",
+        "note": "Called with a fixed string-like pointer (ds:0x9d71b4) as one of its ten stack arguments."
+      },
+      "observations": [
+        "Zeroes a byte at [EBP+0x8] (its own output buffer), pushes a fixed literal address (0x760dbc) alongside the three incoming parameters and two zero/null slots, then forwards everything to 0x761384",
+        "A near-identical sibling at 0x760e0c repeats the same shape with its own fixed literal, consistent with a small family of typed formatting entry points sharing one generic implementation at 0x761384",
+        "Single straight-line basic block, no branches, no loop"
+      ],
+      "uncertainties": [
+        "Semantics of 0x761384 and of the literal at 0x760dbc are not established here",
+        "The earlier hypothesis that this call site is a formatting/logging call is strengthened by the fixed-pointer-plus-varargs shape but still not proven",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}
