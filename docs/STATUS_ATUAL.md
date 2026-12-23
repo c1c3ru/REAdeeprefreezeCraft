@@ -308,6 +308,8 @@ Evidências:
 - [docs/contracts/rea016_fourth_order_callees.json](../docs/contracts/rea016_fourth_order_callees.json)
 - [docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md](../docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md)
 - [docs/contracts/rea016_fifth_order_callees.json](../docs/contracts/rea016_fifth_order_callees.json)
+- [docs/analyses/FUNCTION_CFG_SIXTH_ORDER_CALLEES_2026-12-23.md](../docs/analyses/FUNCTION_CFG_SIXTH_ORDER_CALLEES_2026-12-23.md)
+- [docs/contracts/rea016_sixth_order_callees.json](../docs/contracts/rea016_sixth_order_callees.json)
 
 ### REA-017 — Certificar contratos, interfaces e equivalência comportamental integral
 
