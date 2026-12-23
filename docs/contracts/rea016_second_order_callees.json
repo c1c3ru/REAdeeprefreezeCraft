@@ -1,0 +1,115 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0076B090",
+      "entry_va": "0x0076B090",
+      "stop_exclusive_va": "0x0076B0BF",
+      "candidate_prologue": true,
+      "instructions": 24,
+      "reachable_instructions": 24,
+      "basic_blocks": 3,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076B098", "target_va": "0x0076A868"},
+        {"site_va": "0x0076B0B4", "target_va": "0x0076AF0C"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3_callees.json",
+        "callers": ["FUN_0076AEAC (site 0x0076AEBC)", "FUN_0076B0D8 (site 0x0076B0F3)"],
+        "note": "This is the 0x76a868/0x76b090 allocation-pattern target shared by both prior callees."
+      },
+      "observations": [
+        "Calls 0x76a868 with (push 0x30, push 0x58) exactly like FUN_0076AEAC does",
+        "If the call returns zero, returns zero immediately",
+        "Otherwise forwards [EBP+0xC], [EBP+0x8] and the allocated pointer to 0x76af0c and returns its result",
+        "0x76af0c is the address immediately following FUN_0076AEE4's own window (stop_exclusive_va 0x0076AF0C in docs/contracts/rea016_function3.json); not decoded here"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76af0c are not established here",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0076A868",
+      "entry_va": "0x0076A868",
+      "stop_exclusive_va": "0x0076A8A3",
+      "candidate_prologue": true,
+      "instructions": 30,
+      "reachable_instructions": 30,
+      "basic_blocks": 8,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076A86D", "target_va": "0x0076A8A4"},
+        {"site_va": "0x0076A88B", "target_va": "0x0075C540"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3.json",
+        "callers": ["FUN_0076AEAC (site 0x0076AEBC)", "FUN_0076B090 (site 0x0076B098)"],
+        "note": "Both callers pass the literal pair (0x30, 0x58); this function ignores those two stack slots directly and instead calls 0x76a8a4 first."
+      },
+      "observations": [
+        "Calls 0x76a8a4 first; if it returns zero, returns zero immediately (the two callers' 0x30/0x58 arguments are read inside that callee, not here)",
+        "Otherwise adds the returned offset to [EBP+0x8], reads a pointer-sized slot there, and either returns it directly or calls 0x75c540 with [EBP+0xC] to populate it first",
+        "8 basic blocks, several short-circuit branches, no loop"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76a8a4 and 0x75c540 are not established here",
+        "Whether 0x75c540 is the same generic allocator implied by the 0x30/0x58 literals passed by both callers",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0076AE4C",
+      "entry_va": "0x0076AE4C",
+      "stop_exclusive_va": "0x0076AEA9",
+      "candidate_prologue": true,
+      "instructions": 40,
+      "reachable_instructions": 40,
+      "basic_blocks": 5,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076AE9D", "target_va": "0x00760DE4"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_function3.json",
+        "caller": "FUN_0076AEAC",
+        "site_va": "0x0076AED0",
+        "note": "Called from FUN_0076AEAC with the literal 0x9d71d5 forwarded as [EBP+0x10] here."
+      },
+      "observations": [
+        "All three parameters tested for non-zero; if any is zero, skips straight to the epilogue without calling anything",
+        "Otherwise reads 7 fields at fixed offsets (0x0,0x4,0x8,0xc,0x10,0x14+0x76c,0x18) from the [EBP+0xC] pointer, two of them used as indices into fixed tables at 0x9d7210 and 0x9d71d8",
+        "Pushes those fields plus a fixed string-like pointer at 0x9d71b4 and [EBP+0x8], then calls 0x760de4 with 10 stack arguments (0x28 bytes) -- shape consistent with a formatting/logging call, not confirmed",
+        "No loop; 5 basic blocks, all paths converge at the single epilogue"
+      ],
+      "uncertainties": [
+        "Semantics of 0x760de4 and the fixed tables at 0x9d7210/0x9d71d8/0x9d71b4 are not established here",
+        "Whether this is actually a formatting/logging call, as the argument shape suggests, is a hypothesis, not a verified fact",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}
