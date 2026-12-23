@@ -46,10 +46,16 @@ class DiagnosticCLITests(unittest.TestCase):
             ("import-capture", "rea_private_capture_export"),
         ):
             module = getattr(rea_diagnostic, module_name)
-            with self.subTest(name=name), mock.patch.object(module, "main", return_value=0) as called:
+            with self.subTest(name=name):
+                # The dispatcher binds the callable at import time: verify the
+                # real route before replacing the exact lookup used by main().
+                self.assertIs(rea_diagnostic.COMMANDS[name], module.main)
                 args = ["--archive", "test-not-real.zip"]
-                self.assertEqual(rea_diagnostic.main([name] + args), 0)
-                called.assert_called_once_with(args)
+                called = mock.Mock(return_value=0)
+                with mock.patch.dict(rea_diagnostic.COMMANDS, {name: called}):
+                    self.assertEqual(rea_diagnostic.main([name] + args), 0)
+                    called.assert_called_once_with(args)
+                self.assertIs(rea_diagnostic.COMMANDS[name], module.main)
 
     def test_help_for_subcommand_reaches_target(self):
         for name in rea_diagnostic.COMMANDS:
