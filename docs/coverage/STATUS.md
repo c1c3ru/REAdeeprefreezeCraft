@@ -35,7 +35,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 
 | Identificador | Formato | Bytes | Registros internos verificados |
 |---|---|---:|---|
-| TSILANG_STD_INSTALL | tsilang_translation_data | 152243 | não |
+| TSILANG_STD_INSTALL | tsilang_translation_data | 152243 | sim |
 
 ## Desconhecidos que impedem 100%
 
@@ -45,7 +45,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 - Only two candidate functions of the main PE have bounded structural decoding
 - No global function or instruction coverage; no semantic equivalence established
 - Windows 7 SP1 x86/x64 dynamic validation is absent
-- TsiLang SIB translation records are not parsed beyond exact format header
+- TsiLang SIB TranslationData inner per-language key/value text layout is isolated by length and SHA-256 but not semantically decoded field-by-field
 - CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified
 
 ## Engenharia de loop — próximos alvos
