@@ -382,7 +382,10 @@
       "depends_on": [
         "REA-015"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md",
+        "docs/contracts/rea016_key_hash_time_cluster.json"
+      ],
       "acceptance": [
         "Fechar denominadores executáveis de cada PE e arquitetura",
         "Classificar código/dados/desconhecidos e resolver funções, desvios e chamadas",

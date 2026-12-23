@@ -1,0 +1,142 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0074F804",
+      "entry_va": "0x0074F804",
+      "stop_exclusive_va": "0x0074F87B",
+      "candidate_prologue": true,
+      "instructions": 53,
+      "reachable_instructions": 53,
+      "basic_blocks": 10,
+      "backward_edges": [
+        {"from_va": "0x0074F81A", "to_va": "0x0074F80F", "type": "natural_loop_back_edge_candidate"},
+        {"from_va": "0x0074F857", "to_va": "0x0074F83E", "type": "natural_loop_back_edge_candidate"},
+        {"from_va": "0x0074F874", "to_va": "0x0074F836", "type": "backward_edge_without_dominance"}
+      ],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0074F86B", "target_va": "0x0075DE94"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]"],
+      "cross_reference": {
+        "evidence": "tools/rea_key_input_provenance.py",
+        "anchors": ["inner_hash_call (VA 0x74f804)", "fallback_hash_call (VA 0x74f804)"],
+        "note": "This is the exact target byte-pinned by two independent REA-015/K anchors; this cycle decodes its body structurally for the first time."
+      },
+      "observations": [
+        "Zeroes a fixed 16-byte (4-dword) output buffer at [EBP+0x8] first",
+        "If [EBP+0xC] is a non-null, non-empty C string, iterates it byte by byte: for each byte, rotates/mixes all 4 dwords of the output buffer with a shift-left-7 / xor-char / shift-right-feedback pattern -- the shape of a rolling hash or simple block cipher key schedule, not a documented library function",
+        "Calls 0x75de94 once per iteration to re-check the string length against the loop counter, consistent with a strlen-style bound check rather than a single upfront length computation",
+        "Two of the three backward edges implement the per-byte mixing loop and its inner 4-word sub-loop; the third re-checks the length/loop-continuation condition"
+      ],
+      "uncertainties": [
+        "Semantics of 0x75de94 (hypothesis: strlen or a bounded length probe) are not established here",
+        "Whether this 16-byte mixing construction is a known, named hash/cipher primitive or a custom one is not established",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0074F7AC",
+      "entry_va": "0x0074F7AC",
+      "stop_exclusive_va": "0x0074F7CA",
+      "candidate_prologue": true,
+      "instructions": 16,
+      "reachable_instructions": 16,
+      "basic_blocks": 5,
+      "backward_edges": [
+        {"from_va": "0x0074F7C4", "to_va": "0x0074F7B4", "type": "natural_loop_back_edge_candidate"}
+      ],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "tools/rea_key_input_provenance.py",
+        "anchor": "secondary_key_zero_test (VA 0x74f7ac)",
+        "note": "Byte-pinned by REA-015/K as the gate immediately before the fallback/secondary key-word copy branch; this cycle decodes its body."
+      },
+      "observations": [
+        "Checks all 4 dwords starting at [EBP+0x8] (a 16-byte buffer, same size as FUN_0074F804's output buffer) for being exactly zero",
+        "Returns 0 (false) on the first non-zero dword found, or 1 (true) only if all four are zero -- a straightforward all-zero / 'is this key slot empty' test, pure, no side effects",
+        "No calls of any kind"
+      ],
+      "uncertainties": [
+        "Whether the 16-byte buffer it tests is always the same memory the hash in FUN_0074F804 writes into is not established by this window alone",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_00750C24",
+      "entry_va": "0x00750C24",
+      "stop_exclusive_va": "0x00750C5E",
+      "candidate_prologue": true,
+      "instructions": 19,
+      "reachable_instructions": 19,
+      "basic_blocks": 7,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]"],
+      "cross_reference": {
+        "evidence": "tools/rea_key_input_provenance.py",
+        "anchor": "site_flags_setter (VA 0x750c24)",
+        "note": "Byte-pinned by REA-015/K as the call target that consumes two boolean-looking byte parameters set up at sites site_flag_param_a/site_flag_param_b; this cycle decodes its body."
+      },
+      "observations": [
+        "Zeroes a flags dword at [[EBP+0x8]+0xA4], then ORs in bit 0x8 if [EBP+0xC] is non-zero and bit 0x1 if [EBP+0x10] is non-zero",
+        "A pure two-flag setter with no loop and no call of any kind"
+      ],
+      "uncertainties": [
+        "Semantics of the two flag bits (0x8, 0x1) and of the object field at offset 0xA4 are not established here",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_00750C60",
+      "entry_va": "0x00750C60",
+      "stop_exclusive_va": "0x00750C90",
+      "candidate_prologue": true,
+      "instructions": 22,
+      "reachable_instructions": 22,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x00750C6C", "target_va": "0x0076B6C4"},
+        {"site_va": "0x00750C76", "target_va": "0x0076AEE4"},
+        {"site_va": "0x00750C84", "target_va": "0x0074F804"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "tools/rea_key_input_provenance.py",
+        "anchor": "time_fallback_callsite (VA 0x750c60)",
+        "note": "Byte-pinned by REA-015/K as the orchestrator around time_source_call/format_time_call; this cycle decodes its body and confirms, by direct call, that it really does call FUN_0076AEE4 -- the function fully decoded and chased to closure across REA-016 PRs #55-#61 (docs/contracts/rea016_function3.json onward). This is the first structural tie between the REA-015/K evidence trail and the REA-016 CFG chain."
+      },
+      "observations": [
+        "Single straight-line basic block, no branches, no loop: calls 0x76b6c4 to obtain a local time value into a 4-byte stack scratch slot, then forwards that slot's address to FUN_0076AEE4 (the already-decoded hash_formatted_time_entry) to format it, then hashes the formatted result via FUN_0074F804 into a buffer at [EBX+0xAC] where EBX is [EBP+0x8]",
+        "Confirms the REA-015/K anchor name empirically: this is exactly the 'time fallback' path -- local time in, formatted, then hashed into a key-word slot"
+      ],
+      "uncertainties": [
+        "Semantics of 0x76b6c4 (hypothesis: a local-time source, not established here) are not decoded in this window",
+        "Why a time-derived value feeds a key/hash slot (licensing fallback? anti-replay? not established) is not established -- this is structural evidence only, not a behavioral claim"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}
