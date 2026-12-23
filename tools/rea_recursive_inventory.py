@@ -17,8 +17,10 @@ import zipfile
 
 try:
     from .rea_structural import PEError, PEView, MAX_PE
+    from .rea_tsilang_stream import TsiLangError, parse_stream as parse_tsilang_stream
 except ImportError:
     from rea_structural import PEError, PEView, MAX_PE
+    from rea_tsilang_stream import TsiLangError, parse_stream as parse_tsilang_stream
 
 MAX_DEPTH = 4
 MAX_ZIP_ENTRIES = 512
@@ -109,8 +111,7 @@ def scan_payload(data, label, origin, depth, state, declared_path=None):
         return
     if kind != "pe_candidate":
         if kind == "tsilang_translation_data":
-            # Header-based classification only, not a full binary record parser.
-            record["format_evidence"] = {
+            evidence = {
                 "signature": TSILANG_HEADER[:-1].decode("ascii"),
                 "header_terminated": True,
                 "recognized_language_labels": [
@@ -120,6 +121,18 @@ def scan_payload(data, label, origin, depth, state, declared_path=None):
                 "records_parsed": False,
                 "executable_claim": False,
             }
+            try:
+                stream_report = parse_tsilang_stream(data)
+            except TsiLangError:
+                stream_report = None
+            if stream_report is not None and stream_report["fully_consumed"]:
+                # Every byte accounted for via the public VCL TReader/TWriter
+                # filed-object grammar (REA-015/U); still excludes the
+                # localized UI text inside each TranslationData blob.
+                evidence["records_parsed"] = True
+                evidence["form_count"] = stream_report["form_count"]
+                evidence["forms"] = stream_report["forms"]
+            record["format_evidence"] = evidence
         if kind in ("unclassified_data", "sib_container_unknown"):
             state["unresolved"].append({
                 "path": label, "reason": "unknown_container_or_data_format",

@@ -15,6 +15,7 @@ Laboratório de **engenharia reversa auditável** para análise de componentes d
 - `tools/rea_driver_evidence.py` — REA-009: identifica arquivos .sys **reais** versus strings, registra tabelas Authenticode e overlays não classificados sem validar criptograficamente a assinatura; [checkpoint](docs/coverage/REA009_DRIVER_PROVENANCE.md).
 - `tools/rea_ioctl_contract.py` — REA-008: contrato estático das oito posições de `DeviceIoControl`, `CreateFileA`, buffers e status de retorno; [análise](docs/analyses/REA008_ARGUMENT_PROVENANCE.md).
 - `tools/rea_parallel_batch.py` — **aceleração offline** com 12 analisadores, cache por hash, até quatro subprocessos e checkpoint por job; [plano de engenharia de loop paralela](docs/acceleration/ENGINEERING_LOOP_PARALLEL_2026-10-29.md). Não executa Deep Freeze nem substitui Win7.
+- `tools/rea_tsilang_stream.py` — REA-015/U: decodifica o stream `TsiLang` (formato público VCL `TReader`/`TWriter`) do recurso `STD_INSTALL_SIB`, contabilizando 100% dos 152.243 bytes sem ler o texto localizado; [checkpoint](docs/coverage/REA015_U_TSILANG_STREAM.md).
 - `tools/rea_runtime_file_correlation.py` — REA-015/N: correlaciona hashes de `CreateFileA`/`ReadFile` de **uma captura externa** a intervalos da referência CLOUD_INSTALLER/overlay, sem executar binários; [protocolo de coleta e limites](docs/coverage/REA015_RUNTIME_CAPTURE_PLAN_2026-10-29.md). Ainda **nenhuma VM capturada**, nenhuma equivalência validada.
 - `tools/rea_path_indirect_scope.py` — REA-015/M: liga ponteiros de pathname às quatro APIs de arquivo, valida 39 instruções x86 e limita busca de indireções a 8 janelas, sem afirmar identidade runtime do arquivo; [relatório](docs/coverage/REA015_PATH_INDIRECT_2026-10-29.md).
 - `tools/rea_constructor_xrefs.py` — REA-015/L: 11 chamadas diretas a construtor com parâmetro NULL, 7 fallback de tempo, duas referências adicionais ao gerador de DWORDs e constante temporal por RVA; [checkpoint](docs/coverage/REA015_DIRECT_CALLERS_2026-10-29.md).
@@ -40,7 +41,7 @@ Laboratório de **engenharia reversa auditável** para análise de componentes d
 - [Evidências de desmontagem e CFG local](docs/analyses/CFG_LOCAL_2026-10-28.md).
 - `tools/rea_function_cfg.py`: grafo de fluxo por função delimitada, alcançabilidade, blocos básicos, dominadores, desvios retroativos e dependências de parâmetros x86.
 - [Etapa 5: duas funções e contratos estruturais](docs/analyses/FUNCTION_CFG_2026-10-28.md) e [contratos JSON](docs/contracts/cycle5_functions.json).
-- REA-016: [agrupamento de hash de chave e fallback de horário](docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md) e [contrato JSON](docs/contracts/rea016_key_hash_time_cluster.json) — quatro alvos byte-pinados pelo REA-015/K (`ANCHORS`/`EDGES` de `tools/rea_key_input_provenance.py`) nunca antes decodificados estruturalmente; `FUN_00750C60` confirma, por chamada direta, a primeira ligação estrutural entre essa trilha e a cadeia de CFG do REA-016. Não fecha a cobertura integral de [#18](https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/18).
+- REA-016: [terceira função com CFG delimitado](docs/analyses/FUNCTION_CFG_2026-12-23.md) e [contrato JSON](docs/contracts/rea016_function3.json), na mesma entrada já byte-pinada por REA-015/K; não fecha a cobertura integral de [#18](https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/18).
 - `tools/rea_contract_trace.py` — ciclo 6: extrai uma tabela de oito dwords, valida importações via IAT, registra a cadeia entre chamador, auxiliar e DeviceIoControl e os caminhos de volume candidatos.
 - [Relatório do ciclo 6](docs/analyses/CONTRACT_CHAIN_2026-10-28.md) e [checkpoint curado](docs/contracts/cycle6_findings.json).
 - `tools/rea_path_coverage.py`: **REA-007** — enumeração limitada de desvios e saídas dos dois CFGs; separa retorno explícito, corte de laço e destino não resolvido.
@@ -61,6 +62,7 @@ python -m tools.rea_progress --json
 python -m tools.rea_coverage --check
 python -m tools.rea_coverage --json
 python -m tools.rea_parallel_batch --archive /caminho/privado/userfreezer.zip --output-dir /caminho/privado/rea-batches/ciclo-o --jobs 3
+python -m tools.rea_tsilang_stream --archive /caminho/para/userfreezer.zip --json rea015_u_tsilang.json
 python -m tools.rea_runtime_file_correlation --archive /caminho/para/userfreezer.zip --trace /caminho/privado/observacao_win7.json --json /caminho/privado/rea015_runtime.json
 python -m tools.rea_path_indirect_scope --archive /caminho/para/userfreezer.zip --json rea015_path_local.json
 python -m tools.rea_constructor_xrefs --archive /caminho/para/userfreezer.zip --json rea015_callers_local.json

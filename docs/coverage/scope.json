@@ -36,28 +36,10 @@
           "evidence": "docs/analyses/FUNCTION_CFG_2026-10-28.md"
         },
         {
-          "start_rva": "0x34f804",
-          "end_rva_exclusive": "0x34f87b",
+          "start_rva": "0x36aee4",
+          "end_rva_exclusive": "0x36af0c",
           "method": "bounded_objdump_cfg",
-          "evidence": "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md"
-        },
-        {
-          "start_rva": "0x34f7ac",
-          "end_rva_exclusive": "0x34f7ca",
-          "method": "bounded_objdump_cfg",
-          "evidence": "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md"
-        },
-        {
-          "start_rva": "0x350c24",
-          "end_rva_exclusive": "0x350c5e",
-          "method": "bounded_objdump_cfg",
-          "evidence": "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md"
-        },
-        {
-          "start_rva": "0x350c60",
-          "end_rva_exclusive": "0x350c90",
-          "method": "bounded_objdump_cfg",
-          "evidence": "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md"
+          "evidence": "docs/analyses/FUNCTION_CFG_2026-12-23.md"
         }
       ],
       "semantics_status": "partial",
@@ -166,10 +148,10 @@
     "Recursive resource/archive discovery is not closed",
     "Unknown executable section sizes for two embedded PEs",
     "Four driver filename references are not recovered driver binaries",
-    "Only six candidate functions of the main PE have bounded structural decoding",
+    "Only three candidate functions of the main PE have bounded structural decoding",
     "No global function or instruction coverage; no semantic equivalence established",
     "Windows 7 SP1 x86/x64 dynamic validation is absent",
-    "TsiLang SIB translation records are not parsed beyond exact format header",
+    "TsiLang SIB TranslationData inner per-language key/value text layout is isolated by length and SHA-256 but not semantically decoded field-by-field",
     "CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified"
   ],
   "work_queue": [
@@ -212,9 +194,9 @@
       "sha256": "791d980f9f329d37d1abab02e334208991c68c162b086b68bbe975d73e1c74f3",
       "size_bytes": 152243,
       "header": "SIB file: TsiLang binary translation data",
-      "records_parsed": false,
+      "records_parsed": true,
       "semantic_role": "localization_data_candidate",
-      "evidence": "docs/coverage/REA015_RECURSIVE_DISCOVERY.md"
+      "evidence": "docs/coverage/REA015_U_TSILANG_STREAM.md"
     }
   ],
   "driver_provenance_checkpoint": {

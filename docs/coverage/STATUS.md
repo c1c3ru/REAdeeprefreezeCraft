@@ -14,8 +14,8 @@
 - Bytes executáveis medidos: **5246976**.
 - Bytes físicos UPX1 (compactados, NÃO decodificados): **2095104**.
 - Módulos UPX com código original não recuperado: **2**.
-- Bytes de janelas estruturalmente desmontadas: **640**.
-- Fração das janelas sobre o denominador conhecido: **0.01219750%**.
+- Bytes de janelas estruturalmente desmontadas: **425**.
+- Fração das janelas sobre o denominador conhecido: **0.00809990%**.
 - Denominador global do produto fechado: **não**.
 - Engenharia reversa integral certificada: **não**.
 
@@ -27,7 +27,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 
 | Componente | Bytes executáveis conhecidos | Bytes de janelas | Percentual local | Semântica |
 |---|---:|---:|---:|---|
-| DFSTD_MAIN | 5246976 | 640 | 0.01219750% | partial |
+| DFSTD_MAIN | 5246976 | 425 | 0.00809990% | partial |
 | CLOUD_INSTALLER | desconhecido | 0 | — | unmeasured |
 | RSC_WU_CMD_LINE | desconhecido | 0 | — | unmeasured |
 
@@ -35,17 +35,17 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 
 | Identificador | Formato | Bytes | Registros internos verificados |
 |---|---|---:|---|
-| TSILANG_STD_INSTALL | tsilang_translation_data | 152243 | não |
+| TSILANG_STD_INSTALL | tsilang_translation_data | 152243 | sim |
 
 ## Desconhecidos que impedem 100%
 
 - Recursive resource/archive discovery is not closed
 - Unknown executable section sizes for two embedded PEs
 - Four driver filename references are not recovered driver binaries
-- Only six candidate functions of the main PE have bounded structural decoding
+- Only three candidate functions of the main PE have bounded structural decoding
 - No global function or instruction coverage; no semantic equivalence established
 - Windows 7 SP1 x86/x64 dynamic validation is absent
-- TsiLang SIB translation records are not parsed beyond exact format header
+- TsiLang SIB TranslationData inner per-language key/value text layout is isolated by length and SHA-256 but not semantically decoded field-by-field
 - CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified
 
 ## Engenharia de loop — próximos alvos

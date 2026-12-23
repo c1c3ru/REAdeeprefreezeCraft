@@ -296,8 +296,8 @@ Evidências:
 - [ ] Manter intervalos sem sobreposição e testes de regressão
 
 Evidências:
-- [docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md](../docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md)
-- [docs/contracts/rea016_key_hash_time_cluster.json](../docs/contracts/rea016_key_hash_time_cluster.json)
+- [docs/analyses/FUNCTION_CFG_2026-12-23.md](../docs/analyses/FUNCTION_CFG_2026-12-23.md)
+- [docs/contracts/rea016_function3.json](../docs/contracts/rea016_function3.json)
 
 ### REA-017 — Certificar contratos, interfaces e equivalência comportamental integral
 

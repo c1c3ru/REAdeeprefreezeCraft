@@ -383,8 +383,8 @@
         "REA-015"
       ],
       "evidence": [
-        "docs/analyses/FUNCTION_CFG_KEY_HASH_TIME_CLUSTER_2026-12-23.md",
-        "docs/contracts/rea016_key_hash_time_cluster.json"
+        "docs/analyses/FUNCTION_CFG_2026-12-23.md",
+        "docs/contracts/rea016_function3.json"
       ],
       "acceptance": [
         "Fechar denominadores executáveis de cada PE e arquitetura",
