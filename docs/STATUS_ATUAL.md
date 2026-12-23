@@ -286,6 +286,7 @@ Evidências:
 - [tools/rea_private_capture_export.py](../tools/rea_private_capture_export.py)
 - [tests/test_rea_private_capture_export.py](../tests/test_rea_private_capture_export.py)
 - [docs/coverage/REA015_FIRST_REAL_CAPTURE_EXPORT_2026-10-30.md](../docs/coverage/REA015_FIRST_REAL_CAPTURE_EXPORT_2026-10-30.md)
+- [docs/coverage/REA015_V_TSILANG_TRANSLATION_DATA.md](../docs/coverage/REA015_V_TSILANG_TRANSLATION_DATA.md)
 
 ### REA-016 — Classificar todos os bytes executáveis e reconstruir funções/CFG
 

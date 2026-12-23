@@ -45,7 +45,7 @@ A fração local não é cobertura do produto completo; portanto o percentual gl
 - Only two candidate functions of the main PE have bounded structural decoding
 - No global function or instruction coverage; no semantic equivalence established
 - Windows 7 SP1 x86/x64 dynamic validation is absent
-- TsiLang SIB TranslationData inner per-language key/value text layout is isolated by length and SHA-256 but not semantically decoded field-by-field
+- TsiLang SIB TranslationData record layout (section names, property/control identifiers, per-language value lengths) is now fully decoded for all 3 forms with zero layout errors; the literal per-language translated text itself remains, by design, never read/stored/printed (commercial UI content, not a structural gap)
 - CLOUD_INSTALLER overlay has length/magic framing hypothesis but its 7,836,705-byte body and embedded modules remain unclassified
 
 ## Engenharia de loop — próximos alvos
