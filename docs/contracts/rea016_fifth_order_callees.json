@@ -1,0 +1,143 @@
+{
+  "schema": "rea-structural-contract-v1",
+  "date": "2026-12-23",
+  "source": {
+    "path": "Faronics_DFS/DFStd.exe",
+    "sha256": "2d7c171d4037660843a7e02c055679c5a26904af84d48fc8c557a67023f55c8b"
+  },
+  "status": "static_hypotheses_only",
+  "contracts": [
+    {
+      "id": "FUN_0076B158",
+      "entry_va": "0x0076B158",
+      "stop_exclusive_va": "0x0076B2E1",
+      "candidate_prologue": true,
+      "instructions": 142,
+      "reachable_instructions": 141,
+      "basic_blocks": 50,
+      "backward_edges": [
+        {"from_va": "0x0076B193", "to_va": "0x0076B18A", "type": "backward_edge_without_dominance"}
+      ],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [],
+      "stack_argument_candidates": ["[EBP+0x08]", "[EBP+0x0C]", "[EBP+0x10]", "[EBP+0x14]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fourth_order_callees.json",
+        "caller": "FUN_0076B2F4",
+        "site_va": "0x0076B321",
+        "note": "This is the hardcoded default that FUN_0076B2F4 falls through to when its override slot (ds:0x9d73a0) is unset. A tiny setter for that same slot (FUN_0076B2E4, writing [EBP+0x8] to ds:0x9d73a0) sits immediately after this function's own window but was not called by anything decoded in this round, so it is not claimed here."
+      },
+      "observations": [
+        "One instruction (0x76b2a6, a 2-byte jmp 0x76b2da) is unreachable: it has no predecessor edge anywhere in the window, duplicates the jmp immediately before it (0x76b2a4), and is reported here rather than hidden -- an isolated dead-code byte pair, not an unresolved branch or missing CFG edge (unresolved_edges is empty)",
+        "Pure arithmetic and table lookup: zero calls of any kind, consistent with a leaf routine",
+        "Reads two fixed 4-byte-stride tables at ds:0x9d7280 and ds:0x9d7284, indexed by a loop that searches for the first table entry greater than or equal to a computed day-count value; one backward edge implements that search loop",
+        "A division by 7 appears in the middle of the arithmetic, and the final result is always reduced to 0/1/2 via comparisons, consistent with (not proven to be) a day-of-week or date-range validity check feeding the earlier day/time decomposition chain (FUN_0076AF0C)",
+        "All paths converge on a single epilogue at 0x76b2da"
+      ],
+      "uncertainties": [
+        "The exact semantics of the two fixed tables (ds:0x9d7280, ds:0x9d7284) and of two fixed flag bytes read near the end (ds:0x9d739c, ds:0x9d739d) are not established here",
+        "Whether this implements a documented Delphi date-range check (e.g. DayOfWeek or a quarter/leap boundary test) or a custom one is a hypothesis",
+        "Exact compiler-recognized function boundary beyond prologue/ret heuristic"
+      ]
+    },
+    {
+      "id": "FUN_0076ADAC",
+      "entry_va": "0x0076ADAC",
+      "stop_exclusive_va": "0x0076ADBA",
+      "candidate_prologue": true,
+      "instructions": 7,
+      "reachable_instructions": 7,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076ADB3", "target_va": "0x00900D7A"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fourth_order_callees.json",
+        "caller": "FUN_0076A8CC",
+        "site_va": "0x0076A8D3",
+        "note": "Called at the very start of FUN_0076A8CC, with its sibling FUN_0076ADBC called at every one of that function's exit paths -- classic acquire/release bracketing."
+      },
+      "observations": [
+        "7-instruction single-argument forwarding wrapper to 0x900d7a, a far address outside this binary's main .text region (0x9xxxxx), consistent with an IAT-thunk-style import call",
+        "No stack cleanup after the call (no pop ecx / add esp before pop ebp), consistent with the callee using the stdcall convention and cleaning its own single argument -- matching a Win32 API shape such as EnterCriticalSection(LPCRITICAL_SECTION)",
+        "Immediately followed in the binary by FUN_0076ADBC, an almost byte-identical sibling forwarding to a different far target (0x90104a)"
+      ],
+      "uncertainties": [
+        "Whether 0x900d7a is genuinely EnterCriticalSection (or an equivalent lock-acquire primitive) is a hypothesis grounded in calling-convention shape and acquire/release pairing, not a verified import-table symbol match",
+        "This window does not resolve what lies at 0x900d7a itself"
+      ]
+    },
+    {
+      "id": "FUN_0076ADBC",
+      "entry_va": "0x0076ADBC",
+      "stop_exclusive_va": "0x0076ADCA",
+      "candidate_prologue": true,
+      "instructions": 7,
+      "reachable_instructions": 7,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0076ADC3", "target_va": "0x0090104A"}
+      ],
+      "stack_argument_candidates": ["[EBP+0x08]"],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_fourth_order_callees.json",
+        "caller": "FUN_0076A8CC",
+        "site_va": "0x0076A967",
+        "note": "Called on every exit path of FUN_0076A8CC, bracketing the single acquire at its start (FUN_0076ADAC) -- a classic lock-release-on-every-path pattern."
+      },
+      "observations": [
+        "Byte-for-byte identical shape to FUN_0076ADAC, forwarding its single argument to a different far target (0x90104a) with the same no-stack-cleanup pattern, consistent with a lock-release primitive such as LeaveCriticalSection paired with FUN_0076ADAC's hypothesized EnterCriticalSection"
+      ],
+      "uncertainties": [
+        "Whether 0x90104a is genuinely LeaveCriticalSection is a hypothesis, not a verified import-table symbol match",
+        "This window does not resolve what lies at 0x90104a itself"
+      ]
+    },
+    {
+      "id": "FUN_0075DDCB",
+      "entry_va": "0x0075DDCB",
+      "stop_exclusive_va": "0x0075DDE1",
+      "candidate_prologue": false,
+      "instructions": 6,
+      "reachable_instructions": 6,
+      "basic_blocks": 1,
+      "backward_edges": [],
+      "end_ret_observed": true,
+      "internal_calls": [],
+      "external_calls": [
+        {"site_va": "0x0075DDD7", "target_va": "0x0075DD30"}
+      ],
+      "stack_argument_candidates": [],
+      "cross_reference": {
+        "evidence": "docs/contracts/rea016_third_order_callees.json",
+        "caller": "FUN_0076A8CC",
+        "site_va": "0x0076A900",
+        "note": "Called from FUN_0076A8CC as push 0x60 (count); push ebx (pointer); call -- matching this function's own register setup exactly."
+      },
+      "observations": [
+        "No standard prologue; reads its three arguments straight off the stack (mov cl,[esp+8]; mov edx,[esp+0xc]; mov eax,[esp+4]) then forwards them as EAX=pointer, EDX=count, CL=value to 0x75dd30 via a direct call",
+        "This register layout -- EAX/EDX/CL for pointer/count/value -- is the documented Delphi System.FillChar register convention, not a C-style stack-only call; concrete evidence (not just shape) that this is a FillChar wrapper, matching the hypothesis already recorded for this same call site in docs/contracts/rea016_third_order_callees.json",
+        "A 2-byte 'jmp 0x75ddcb' instruction sits immediately after this function's ret at 0x75dde0 but is outside this window and not claimed; it is likely an alternate entry thunk, not part of this function"
+      ],
+      "uncertainties": [
+        "The real FillChar body at 0x75dd30 is not decoded here",
+        "Whether the trailing jmp at 0x75dde1 is dead code, an alternate entry point, or a linker artifact is not established"
+      ]
+    }
+  ],
+  "validation": {
+    "technique": "bounded objdump decode and local CFG",
+    "driver_execution": false,
+    "windows7_x86_verified": false,
+    "windows7_x64_verified": false,
+    "proprietary_binary_in_repository": false
+  }
+}

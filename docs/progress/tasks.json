@@ -392,7 +392,9 @@
         "docs/analyses/FUNCTION_CFG_THIRD_ORDER_CALLEES_2026-12-23.md",
         "docs/contracts/rea016_third_order_callees.json",
         "docs/analyses/FUNCTION_CFG_FOURTH_ORDER_CALLEES_2026-12-23.md",
-        "docs/contracts/rea016_fourth_order_callees.json"
+        "docs/contracts/rea016_fourth_order_callees.json",
+        "docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md",
+        "docs/contracts/rea016_fifth_order_callees.json"
       ],
       "acceptance": [
         "Fechar denominadores executáveis de cada PE e arquitetura",

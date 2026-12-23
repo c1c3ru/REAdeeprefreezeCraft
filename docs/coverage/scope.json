@@ -112,6 +112,30 @@
           "end_rva_exclusive": "0x36a971",
           "method": "bounded_objdump_cfg",
           "evidence": "docs/analyses/FUNCTION_CFG_FOURTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x36b158",
+          "end_rva_exclusive": "0x36b2e1",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x36adac",
+          "end_rva_exclusive": "0x36adba",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x36adbc",
+          "end_rva_exclusive": "0x36adca",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md"
+        },
+        {
+          "start_rva": "0x35ddcb",
+          "end_rva_exclusive": "0x35dde1",
+          "method": "bounded_objdump_cfg",
+          "evidence": "docs/analyses/FUNCTION_CFG_FIFTH_ORDER_CALLEES_2026-12-23.md"
         }
       ],
       "semantics_status": "partial",
@@ -220,7 +244,7 @@
     "Recursive resource/archive discovery is not closed",
     "Unknown executable section sizes for two embedded PEs",
     "Four driver filename references are not recovered driver binaries",
-    "Only fifteen candidate functions of the main PE have bounded structural decoding",
+    "Only nineteen candidate functions of the main PE have bounded structural decoding",
     "No global function or instruction coverage; no semantic equivalence established",
     "Windows 7 SP1 x86/x64 dynamic validation is absent",
     "TsiLang SIB translation records are not parsed beyond exact format header",
