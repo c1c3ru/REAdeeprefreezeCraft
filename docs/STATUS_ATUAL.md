@@ -189,6 +189,12 @@ Evidências:
 - [ ] Descrever entradas, saídas, buffers e efeitos por rotina sem inventar lacunas
 - [ ] Criar casos positivos, negativos e limites de confiança
 
+Evidências:
+- [tools/rea_contract_matrix.py](../tools/rea_contract_matrix.py)
+- [tests/test_rea_contract_matrix.py](../tests/test_rea_contract_matrix.py)
+- [docs/contracts/rea012_contract_matrix.json](../docs/contracts/rea012_contract_matrix.json)
+- [docs/analyses/REA012_CONTRACT_MATRIX.md](../docs/analyses/REA012_CONTRACT_MATRIX.md)
+
 ### REA-013 — Certificar o escopo validado e registrar limites Windows 7
 
 **Status:** todo · **Etapa:** Entrega

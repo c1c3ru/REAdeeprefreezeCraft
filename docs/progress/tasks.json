@@ -239,13 +239,18 @@
         "REA-008",
         "REA-009"
       ],
-      "evidence": [],
+      "evidence": [
+        "tools/rea_contract_matrix.py",
+        "tests/test_rea_contract_matrix.py",
+        "docs/contracts/rea012_contract_matrix.json",
+        "docs/analyses/REA012_CONTRACT_MATRIX.md"
+      ],
       "acceptance": [
         "Descrever entradas, saídas, buffers e efeitos por rotina sem inventar lacunas",
         "Criar casos positivos, negativos e limites de confiança"
       ],
       "issue": "https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/13",
-      "next_action": "Definir matriz de contratos após fechar CFG, buffers e proveniência dos drivers"
+      "next_action": "Matriz de contratos rascunhada para CALLER_LOOP e HELPER_ATTEMPT (REA-007/REA-008), com evidência citada por linha e um gate em código que recusa validation_status equivalent/compatible sem independent_validation_evidence real; REA-012 permanece todo até REA-009 recuperar drivers reais e REA-010/REA-011 executarem o laboratório Windows 7 SP1 x86/x64."
     },
     {
       "id": "REA-013",
