@@ -10,6 +10,7 @@ CI Linux verde nao comprova comportamento em Windows 7.
 - Gate de cobertura integral: **pendente**.
 - Recibos assinados: **0/8**.
 - Assinaturas verificadas com chaves externas: **nao**.
+- Funcoes desconhecidas remanescentes nos contratos: **0**.
 
 ## Criterios independentes
 

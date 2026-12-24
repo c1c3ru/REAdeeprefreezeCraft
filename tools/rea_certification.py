@@ -5,6 +5,18 @@ Requires full coverage, all tasks complete, hashed source-bound signed
 receipts, independent reviewer and Win7 x86/x64 observations. Public keys
 must be provided OUTSIDE this repository. Not an accredited certification.
 Python 3.8+, stdlib; uses openssl only to verify receipts.
+
+Each verified receipt must additionally carry (see CERTIFICATION_POLICY.md):
+  1. A traceable function contract listing every function as "documented"
+     (with evidence) or explicitly "unknown" — never silently omitted.
+  2. A scenario matrix with positive, negative, failure and state cases.
+  3. An "evidence_type" matching its claim: "windows7_vm_independent" for
+     the two Windows 7 gates, "synthetic_test" for every other gate — one
+     never substitutes for the other.
+  4. Zero "unknown" contract functions anywhere, or the overall result is
+     forced to NOT CERTIFIED regardless of how many receipts are signed.
+  5. An explicit "prohibited_content" declaration; any claim of proprietary
+     code copying or protection bypass/evasion fails the run immediately.
 """
 import argparse
 import hashlib
@@ -22,6 +34,10 @@ CLAIMS = ("inventory", "structural", "semantics", "equivalence",
           "drivers", "windows7_x86", "windows7_x64", "independent_review")
 HASH = re.compile(r"^[0-9a-f]{64}$")
 SIGNER = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]{2,63}$")
+CONTRACT_STATUSES = ("documented", "unknown")
+SCENARIO_CATEGORIES = ("positive", "negative", "failure", "state")
+EVIDENCE_TYPES = ("synthetic_test", "windows7_vm_independent")
+WINDOWS_CLAIMS = ("windows7_x86", "windows7_x64")
 
 
 class CertificateError(ValueError):
@@ -77,6 +93,81 @@ def verify_claim_policy(policy):
     return records
 
 
+def check_contract(root, contract_ref):
+    if not isinstance(contract_ref, dict) or not contract_ref.get("path"):
+        raise CertificateError("Receipt lacks a traceable function contract")
+    path = safe_path(root, contract_ref["path"], "docs/contracts/")
+    if sha_file(path) != contract_ref.get("sha256"):
+        raise CertificateError("Contract digest mismatch")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema") != "rea-function-contract-v1":
+        raise CertificateError("Invalid function contract schema")
+    functions = data.get("functions")
+    if not isinstance(functions, list) or not functions:
+        raise CertificateError("Function contract lists no functions")
+    seen, unknown = set(), 0
+    for entry in functions:
+        if not isinstance(entry, dict):
+            raise CertificateError("Malformed contract function entry")
+        fid, status = entry.get("id"), entry.get("status")
+        if not isinstance(fid, str) or not fid or fid in seen:
+            raise CertificateError("Contract function id missing or duplicated")
+        seen.add(fid)
+        if status not in CONTRACT_STATUSES:
+            raise CertificateError(
+                "Contract function not explicitly documented or unknown: " + fid)
+        if status == "documented" and not (
+                isinstance(entry.get("evidence"), str) and entry["evidence"].strip()):
+            raise CertificateError("Documented function lacks traceable evidence: " + fid)
+        if status == "unknown":
+            unknown += 1
+    return {"total_functions": len(functions), "unknown_functions": unknown}
+
+
+def check_scenario_matrix(root, matrix_ref):
+    if not isinstance(matrix_ref, dict) or not matrix_ref.get("path"):
+        raise CertificateError("Receipt lacks a mandatory scenario matrix")
+    path = safe_path(root, matrix_ref["path"], "docs/certification/scenarios/")
+    if sha_file(path) != matrix_ref.get("sha256"):
+        raise CertificateError("Scenario matrix digest mismatch")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema") != "rea-scenario-matrix-v1":
+        raise CertificateError("Invalid scenario matrix schema")
+    counts = {}
+    for category in SCENARIO_CATEGORIES:
+        cases = data.get(category)
+        if (not isinstance(cases, list) or not cases
+                or len(set(cases)) != len(cases)
+                or not all(isinstance(x, str) and x for x in cases)):
+            raise CertificateError(
+                "Scenario matrix missing distinct cases for category: " + category)
+        counts[category] = len(cases)
+    return counts
+
+
+def check_prohibited_content(data):
+    prohibited = data.get("prohibited_content")
+    if (not isinstance(prohibited, dict) or
+            not isinstance(prohibited.get("proprietary_code_copied"), bool) or
+            not isinstance(prohibited.get("protection_bypass_or_evasion"), bool)):
+        raise CertificateError(
+            "Receipt missing the mandatory prohibited-content declaration")
+    if prohibited["proprietary_code_copied"] or prohibited["protection_bypass_or_evasion"]:
+        raise CertificateError(
+            "Prohibited content declared: proprietary code copy or protection bypass")
+
+
+def check_evidence_type(data, claim_id):
+    evidence_type = data.get("evidence_type")
+    if evidence_type not in EVIDENCE_TYPES:
+        raise CertificateError("Receipt missing a valid evidence_type")
+    expected = "windows7_vm_independent" if claim_id in WINDOWS_CLAIMS else "synthetic_test"
+    if evidence_type != expected:
+        raise CertificateError(
+            "Evidence type does not match claim requirements: " + claim_id)
+    return evidence_type
+
+
 def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
     receipt = safe_path(root, record["receipt"], "docs/certification/receipts/")
     signature = safe_path(root, record["signature"], "docs/certification/receipts/")
@@ -115,6 +206,10 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
         paths.add(name)
         if sha_file(safe_path(root, name)) != expected:
             raise CertificateError("Evidence digest mismatch: "+name)
+    contract_summary = check_contract(root, data.get("contract"))
+    scenario_summary = check_scenario_matrix(root, data.get("scenario_matrix"))
+    check_prohibited_content(data)
+    evidence_type = check_evidence_type(data, record["id"])
     if trusted_keys is not None:
         base, trust = pathlib.Path(root).resolve(), pathlib.Path(trusted_keys).resolve()
         if base == trust or base in trust.parents:
@@ -131,7 +226,13 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
             check=False)
         if p.returncode or b"Verified OK" not in p.stdout:
             raise CertificateError("Cryptographic signature rejected")
-    return paths
+    return {
+        "artifacts": paths,
+        "unknown_functions": contract_summary["unknown_functions"],
+        "total_functions": contract_summary["total_functions"],
+        "scenario_matrix": scenario_summary,
+        "evidence_type": evidence_type,
+    }
 
 
 def assess(root, policy, trusted_keys=None):
@@ -154,11 +255,10 @@ def assess(root, policy, trusted_keys=None):
         if record["status"] != "verified":
             blockers.append("Unsigned/missing proof: " + record["id"])
         else:
-            receipt_proofs[record["id"]] = {
-                "signer": record["signer"],
-                "artifacts": check_receipt(
-                    root, record, sha_file(scopefile),
-                    scope["source_archive"]["sha256"], trusted_keys)}
+            receipt_proofs[record["id"]] = dict(check_receipt(
+                root, record, sha_file(scopefile),
+                scope["source_archive"]["sha256"], trusted_keys),
+                signer=record["signer"])
     if len(receipt_proofs) == len(CLAIMS):
         auditor = receipt_proofs["independent_review"]["signer"]
         if auditor in {x["signer"] for name, x in receipt_proofs.items()
@@ -168,6 +268,11 @@ def assess(root, policy, trusted_keys=None):
             blockers.append("Windows 7 x86/x64 receipts use identical artifacts")
     if trusted_keys is None:
         blockers.append("Trusted external review keys not provided")
+    unknown_functions_total = sum(x["unknown_functions"] for x in receipt_proofs.values())
+    if unknown_functions_total > 0:
+        blockers.append(
+            "%d unknown function(s) remain in contracts; cannot certify as complete"
+            % unknown_functions_total)
     return {
         "schema": "rea-certification-assessment-v1",
         "certified": not blockers,
@@ -178,6 +283,7 @@ def assess(root, policy, trusted_keys=None):
         "signed_receipts_required": len(CLAIMS),
         "signatures_verified_externally": (trusted_keys is not None and
                                            len(receipt_proofs) == len(CLAIMS)),
+        "unknown_functions_remaining": unknown_functions_total,
         "blockers": blockers,
         "level": "internal_auditable_attestation_not_accredited",
     }
@@ -198,6 +304,8 @@ def render(policy, report):
         (report["signed_receipts_present"], report["signed_receipts_required"]),
         "- Assinaturas verificadas com chaves externas: **%s**." %
         ("sim" if report["signatures_verified_externally"] else "nao"),
+        "- Funcoes desconhecidas remanescentes nos contratos: **%d**." %
+        report["unknown_functions_remaining"],
         "", "## Criterios independentes", "",
         "| Criterio | Estado |", "|---|---|",
     ]

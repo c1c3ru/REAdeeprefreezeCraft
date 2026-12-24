@@ -41,7 +41,7 @@
 
 Priorize P0; cada tarefa avança em um PR, com testes e evidências.
 
-- **REA-015 (P0):** Capturar em laboratório autorizado Win7 SP1 o arquivo realmente aberto e buffers ReadFile; converter dumps privados com rea_private_capture_export, verificar hashes e correlator, obter pares pré/pós-XOR e avançar somente com evidência autenticada. UPX, drivers e equivalência continuam pendentes.
+- **REA-015 (P0):** O gate de fechamento (tools/rea_recursive_inventory.evaluate_closure, docs/coverage/REA015_RECURSIVE_DISCOVERY.md Subciclo O) rodou contra a amostra pinada e relatou scope_closed=false com 324 itens nomeados em aberto (159 recursos sem formato identificado, 2 PEs empacotados sem código recuperado, 4 drivers em name_reference_only). Próximo passo imediato: resolver ou descartar individualmente os 159 recursos missing_unresolved. Em paralelo, capturar em laboratório autorizado Win7 SP1 o arquivo realmente aberto e buffers ReadFile; converter dumps privados com rea_private_capture_export, verificar hashes e correlator, obter pares pré/pós-XOR e avançar somente com evidência autenticada. UPX, drivers e equivalência continuam pendentes.
 
 ## Bloqueios e dependências abertas
 
@@ -189,12 +189,19 @@ Evidências:
 - [ ] Descrever entradas, saídas, buffers e efeitos por rotina sem inventar lacunas
 - [ ] Criar casos positivos, negativos e limites de confiança
 
+Evidências:
+- [tools/rea_contract_matrix.py](../tools/rea_contract_matrix.py)
+- [tests/test_rea_contract_matrix.py](../tests/test_rea_contract_matrix.py)
+- [docs/contracts/rea012_contract_matrix.json](../docs/contracts/rea012_contract_matrix.json)
+- [docs/analyses/REA012_CONTRACT_MATRIX.md](../docs/analyses/REA012_CONTRACT_MATRIX.md)
+
 ### REA-013 — Certificar o escopo validado e registrar limites Windows 7
 
 **Status:** todo · **Etapa:** Entrega
 
 - [ ] Exigir evidências independentes x86 e x64
 - [ ] Publicar aprovação/reprovação ou não verificado por contrato, com rastreabilidade
+- [ ] Cumprir as cinco regras explícitas de CERTIFICATION_POLICY.md: contrato rastreável sem funções omitidas, matriz de cenários positivo/negativo/falha/estado, evidência sintética e de VM Windows 7 nunca uma pela outra, zero funções 'unknown' remanescentes para declarar certificado, e gate automático que falha a execução se houver cópia de código proprietário ou bypass/evasão de proteção declarados
 
 Evidências:
 - [tools/rea_certification.py](../tools/rea_certification.py)
@@ -286,6 +293,7 @@ Evidências:
 - [tools/rea_private_capture_export.py](../tools/rea_private_capture_export.py)
 - [tests/test_rea_private_capture_export.py](../tests/test_rea_private_capture_export.py)
 - [docs/coverage/REA015_FIRST_REAL_CAPTURE_EXPORT_2026-10-30.md](../docs/coverage/REA015_FIRST_REAL_CAPTURE_EXPORT_2026-10-30.md)
+- [docs/coverage/REA015_V_TSILANG_TRANSLATION_DATA.md](../docs/coverage/REA015_V_TSILANG_TRANSLATION_DATA.md)
 
 ### REA-016 — Classificar todos os bytes executáveis e reconstruir funções/CFG
 
@@ -306,6 +314,7 @@ Evidências:
 - [ ] Cada função/integração tem contrato e evidência ou pendência explícita
 - [ ] Comparar comportamento observável em ambos Windows 7 SP1 x86/x64
 - [ ] Nunca emitir 100% sem validação e denominador global completos
+- [ ] Cada contrato referenciado segue o esquema rea-function-contract-v1 de CERTIFICATION_POLICY.md (toda função documentada com evidência ou marcada unknown, nunca omitida) e cada recibo traz a matriz de cenários positivo/negativo/falha/estado
 
 ## Engenharia de loop: protocolo de conclusão
 

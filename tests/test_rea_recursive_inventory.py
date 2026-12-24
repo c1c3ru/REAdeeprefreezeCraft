@@ -9,7 +9,10 @@ import unittest
 import zipfile
 
 from tools.rea_recursive_inventory import (
-    InventoryError, analyze_archive, classify, safe_path, to_markdown,
+    CLOSURE_EXTRACTED_CONFIRMED, CLOSURE_MISSING_UNRESOLVED,
+    CLOSURE_NAME_REFERENCE_ONLY, CLOSURE_PE_CANDIDATE_UNCONFIRMED,
+    InventoryError, analyze_archive, classify, closure_bucket_for,
+    evaluate_closure, safe_path, to_markdown,
 )
 from tests.test_rea_structural import fixture_pe
 
@@ -161,6 +164,110 @@ class RecursiveInventoryTests(unittest.TestCase):
     def test_root_repository_tool_exists(self):
         root = pathlib.Path(__file__).resolve().parents[1]
         self.assertTrue((root / "tools/rea_recursive_inventory.py").is_file())
+
+    def test_nested_zip_depth_cap_fails_closed(self):
+        from unittest import mock
+        innermost = io.BytesIO()
+        with zipfile.ZipFile(innermost, "w") as inner:
+            inner.writestr("leaf.bin", b"x")
+        wrapped = innermost.getvalue()
+        for _ in range(3):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as layer:
+                layer.writestr("layer.zip", wrapped)
+            wrapped = buf.getvalue()
+        make_zip(self.archive, [("onion.zip", wrapped)])
+        with mock.patch("tools.rea_recursive_inventory.MAX_DEPTH", 1):
+            with self.assertRaisesRegex(InventoryError, "depth"):
+                analyze_archive(self.archive)
+
+    def test_closure_bucket_four_categories_cover_known_classifications(self):
+        self.assertEqual(closure_bucket_for("observed_pe"), CLOSURE_EXTRACTED_CONFIRMED)
+        self.assertEqual(closure_bucket_for("tsilang_translation_data"),
+                         CLOSURE_EXTRACTED_CONFIRMED)
+        self.assertEqual(closure_bucket_for("invalid_pe_candidate"),
+                         CLOSURE_PE_CANDIDATE_UNCONFIRMED)
+        self.assertEqual(closure_bucket_for("unclassified_data"), CLOSURE_MISSING_UNRESOLVED)
+        self.assertEqual(closure_bucket_for("sib_container_unknown"), CLOSURE_MISSING_UNRESOLVED)
+        # Fail closed: an unrecognized classification is never silently resolved.
+        self.assertEqual(closure_bucket_for("never_seen_before"), CLOSURE_MISSING_UNRESOLVED)
+
+    def test_driver_without_any_trace_is_missing_unresolved(self):
+        make_zip(self.archive, [("clean.exe", fixture_pe())])
+        report = analyze_archive(self.archive)
+        buckets = {d["name"]: d["closure_bucket"] for d in report["driver_components"]}
+        self.assertEqual(buckets["DeepFrz.sys"], CLOSURE_MISSING_UNRESOLVED)
+        self.assertFalse(report["scope_closed"])
+        self.assertTrue(any("driver:DeepFrz.sys" in item
+                            for item in report["closure"]["open_items"]))
+
+    def test_driver_named_only_is_name_reference_only_not_confirmed(self):
+        raw = fixture_pe() + b"DeepFrz.sys"
+        make_zip(self.archive, [("loader.exe", raw)])
+        report = analyze_archive(self.archive)
+        buckets = {d["name"]: d["closure_bucket"] for d in report["driver_components"]}
+        self.assertEqual(buckets["DeepFrz.sys"], CLOSURE_NAME_REFERENCE_ONLY)
+        self.assertFalse(report["scope_closed"])
+
+    def test_unclassified_data_blocks_closure(self):
+        make_zip(self.archive, [("mystery.bin", b"\x01\x02\x03unidentified")])
+        report = analyze_archive(self.archive)
+        item = report["artifacts"][0]
+        self.assertEqual(item["classification"], "unclassified_data")
+        self.assertEqual(item["closure_bucket"], CLOSURE_MISSING_UNRESOLVED)
+        self.assertFalse(report["scope_closed"])
+        label = self.archive.name + "::mystery.bin"
+        self.assertIn("unresolved:" + label + ":unknown_container_or_data_format",
+                      report["closure"]["open_items"])
+        self.assertIn("Open because:", report["scope_reason"])
+
+    def test_confirmed_driver_pe_moves_its_bucket_but_leftover_debris_stays_open(self):
+        # fixture_pe() carries one unmatched 'TEST' resource leaf (classified
+        # unclassified_data), so this checks that confirming all four driver
+        # names still leaves the scope open because of that unrelated debris
+        # -- the closure gate must not be fooled by partial confirmation.
+        driver_names = ("DeepFrz.sys", "DeepFrzx64.sys", "FarSpace.sys", "FarSpaceX64.sys")
+        make_zip(self.archive, [(name, fixture_pe()) for name in driver_names])
+        report = analyze_archive(self.archive)
+        self.assertTrue(all(d["closure_bucket"] == CLOSURE_EXTRACTED_CONFIRMED
+                            for d in report["driver_components"]))
+        self.assertFalse(report["scope_closed"])
+        self.assertFalse(any(item.startswith("driver:")
+                             for item in report["closure"]["open_items"]))
+        # Each driver PE's lone unmatched resource leaf contributes both an
+        # artifact-bucket entry and a parallel unresolved-list entry.
+        self.assertEqual(len(report["closure"]["open_items"]), 2 * len(driver_names))
+        self.assertIn("Inventário **aberto**", to_markdown(report))
+
+    def test_evaluate_closure_names_every_open_item(self):
+        artifacts = [{"path": "a.bin", "closure_bucket": CLOSURE_MISSING_UNRESOLVED}]
+        drivers = [{"name": "DeepFrz.sys", "closure_bucket": CLOSURE_NAME_REFERENCE_ONLY}]
+        unresolved = [{"path": "a.bin", "reason": "unknown_container_or_data_format"}]
+        result = evaluate_closure(artifacts, drivers, unresolved)
+        self.assertFalse(result["closed"])
+        self.assertIn("artifact:a.bin:missing_unresolved", result["open_items"])
+        self.assertIn("driver:DeepFrz.sys:name_reference_only", result["open_items"])
+        self.assertIn("unresolved:a.bin:unknown_container_or_data_format",
+                      result["open_items"])
+
+    def test_evaluate_closure_empty_input_is_closed(self):
+        self.assertEqual(evaluate_closure([], [], []), {"closed": True, "open_items": []})
+
+    def test_markdown_renders_closed_verdict_when_nothing_is_open(self):
+        report = {
+            "archive_sha256": "0" * 64, "top_level_archive_files": 0,
+            "artifacts_discovered": 0, "pe_count": 0,
+            "confirmed_driver_pe_paths": [], "scope_closed": True,
+            "artifacts": [], "closure_bucket_counts": {},
+            "driver_components": [{"name": "DeepFrz.sys",
+                                   "closure_bucket": CLOSURE_EXTRACTED_CONFIRMED}],
+            "unresolved": [], "closure": {"closed": True, "open_items": []},
+            "scope_reason": "No unclassified artifact, unconfirmed PE candidate, or "
+                             "unresolved driver reference remains in this scan.",
+        }
+        rendered = to_markdown(report)
+        self.assertIn("Inventário **fechado**", rendered)
+        self.assertIn("Inventário integral fechado: **sim**", rendered)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,16 @@
 
 Os cinco indicadores do arquivo docs/coverage/scope.json têm de ser verdadeiros **e** existir evidência independente, não apenas valores Booleanos. O gate também exige que todas as tarefas do docs/progress/tasks.json estejam concluídas.
 
+## Cinco regras explícitas de certificação (checáveis em código)
+
+Estas regras não são apenas texto de política: `tools/rea_certification.py` as impõe mecanicamente em `check_contract`, `check_scenario_matrix`, `check_prohibited_content`, `check_evidence_type` e no cômputo de `unknown_functions_remaining` dentro de `assess()`, com testes sintéticos em `tests/test_rea_certification.py`. Elas se aplicam a todo recibo assinado referenciado em docs/certification/claims.json; nenhuma delas substitui os oito portões acima — elas tornam cada portão auditável internamente.
+
+1. **Contrato rastreável, sem omissão silenciosa.** Todo recibo deve referenciar um `contract` (arquivo sob docs/contracts/, com hash). O contrato lista **cada** função observada com `status` igual a `"documented"` (exigindo campo `evidence` não vazio e rastreável) ou `"unknown"` (explicitamente sinalizada, sem evidência). Uma função nunca pode ficar de fora da lista — isso é verificado function a function, não por amostragem.
+2. **Matriz de cenários obrigatória.** Todo recibo deve referenciar um `scenario_matrix` (arquivo sob docs/certification/scenarios/, com hash) com as quatro categorias **positive**, **negative**, **failure** e **state**, cada uma com ao menos um caso distinto. Comportamento feliz isolado nunca é suficiente para um portão.
+3. **Evidência sintética E evidência de VM Win7, nunca uma no lugar da outra.** Todo recibo declara `evidence_type`: os dois portões windows7_x86/windows7_x64 exigem `"windows7_vm_independent"`; os demais seis portões exigem `"synthetic_test"`. Um recibo com o tipo errado para o seu próprio `claim_id` é rejeitado — a suíte de testes sintéticos nunca pode ser usada para fingir a validação em Windows 7, nem a validação em VM substitui a necessidade de testes sintéticos nos outros portões.
+4. **"100%"/"certificado" só sem nenhum desconhecido remanescente.** O relatório de `assess()` soma `unknown_functions_remaining` entre todos os contratos verificados. Qualquer função ainda marcada "unknown" bloqueia o veredito **CERTIFICADO INTERNAMENTE** do escopo integral, mesmo que os oito recibos estejam assinados e as chaves externas verificadas. Certificações de função/módulo isolado continuam possíveis e devem ser rotuladas como parciais (ver "Três conceitos diferentes" acima); elas nunca são generalizadas ao produto inteiro.
+5. **Proibição auditável de cópia proprietária e de bypass/evasão de proteção.** Todo recibo carrega `prohibited_content: {"proprietary_code_copied": bool, "protection_bypass_or_evasion": bool}`. A ausência do campo já derruba o recibo; se qualquer um dos dois valores for `true`, a execução de certificação falha imediatamente (`CertificateError`), travando o processo antes de qualquer outra verificação prosseguir. Isso não é apenas uma frase de política — é um portão de código que impede a emissão do certificado.
+
 ## Recibos assinados: formato e vínculo
 
 Para cada portão versionar um arquivo JSON sob docs/certification/receipts/ com campos:
@@ -40,10 +50,43 @@ Para cada portão versionar um arquivo JSON sob docs/certification/receipts/ com
       "test_cases": ["boot", "frozen", "thawed", "rollback", "failure", "uninstall"],
       "artifacts": [
         {"path": "docs/certification/proofs/x86_sanitized_log.txt", "sha256": "<HASH>"}
+      ],
+      "contract": {
+        "path": "docs/contracts/windows7_x86_contract.json",
+        "sha256": "<HASH>"
+      },
+      "scenario_matrix": {
+        "path": "docs/certification/scenarios/windows7_x86_matrix.json",
+        "sha256": "<HASH>"
+      },
+      "prohibited_content": {
+        "proprietary_code_copied": false,
+        "protection_bypass_or_evasion": false
+      },
+      "evidence_type": "windows7_vm_independent"
+    }
+
+A propriedade platform é obrigatória nos dois portões Windows 7. O recibo deve referenciar evidência **real e sanitizada** (sem binários proprietários, dados pessoais ou segredos), com SHA-256 exato e casos observáveis. Os arquivos da matriz de VMs devem ser distintos. Os campos `contract`, `scenario_matrix`, `prohibited_content` e `evidence_type` descritos na seção anterior são obrigatórios em **todo** recibo, não apenas nos de Windows 7.
+
+O arquivo referenciado por `contract` segue o esquema `rea-function-contract-v1`:
+
+    {
+      "schema": "rea-function-contract-v1",
+      "functions": [
+        {"id": "0x0074F8AC", "status": "documented", "evidence": "RVA/hash do caso rastreado"},
+        {"id": "0x0074F914", "status": "unknown"}
       ]
     }
 
-A propriedade platform é obrigatória nos dois portões Windows 7. O recibo deve referenciar evidência **real e sanitizada** (sem binários proprietários, dados pessoais ou segredos), com SHA-256 exato e casos observáveis. Os arquivos da matriz de VMs devem ser distintos.
+O arquivo referenciado por `scenario_matrix` segue o esquema `rea-scenario-matrix-v1`:
+
+    {
+      "schema": "rea-scenario-matrix-v1",
+      "positive": ["instalacao_padrao"],
+      "negative": ["chave_invalida"],
+      "failure": ["driver_ausente"],
+      "state": ["frozen_para_thawed"]
+    }
 
 O revisor/autor assina os bytes exatos do JSON. Exemplo com chave privada **fora do Git**, utilizando OpenSSL no ambiente de assinatura:
 

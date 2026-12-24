@@ -8,10 +8,14 @@ TWriter, "TPF0" filed-object encoding; reimplemented by many independent,
 open-source DFM tools). This module walks that standard, generic
 grammar to account for every byte of the resource and to recover the
 container's own schema (component class, property names, per-form
-binary blob length) -- it does not decode, store, or print the literal
-translated UI strings held inside each TranslationData blob, only their
-length and SHA-256. It also does not infer licensing/kernel behavior:
-this is a localization resource, not the driver or protection logic.
+binary blob length). It also decodes the record *layout* inside each
+TranslationData blob -- section names and per-record property/control
+identifiers, which are structural Delphi/TsiLang symbols, not
+translated prose -- but it never decodes, stores, or prints the
+literal per-language translated text itself, only each value's length
+and the whole blob's SHA-256. It also does not infer licensing/kernel
+behavior: this is a localization resource, not the driver or
+protection logic.
 
 Python 3.8+ stdlib only. Never executes or installs the product.
 """
@@ -44,6 +48,9 @@ MAX_PROPERTIES = 256
 MAX_LIST_ITEMS = 8192
 MAX_BINARY_BYTES = 4 * 1024 * 1024
 MAX_DEPTH = 16
+MAX_TRANSLATION_LINES = 16384
+MAX_TRANSLATION_FIELD_CHARS = 8192
+CRLF_LE = "\r\n".encode("utf-16-le")
 
 VA_NULL, VA_LIST, VA_INT8, VA_INT16, VA_INT32, VA_EXTENDED = range(6)
 VA_STRING, VA_IDENT, VA_FALSE, VA_TRUE, VA_BINARY, VA_SET = range(6, 12)
@@ -195,6 +202,76 @@ def parse_index(data):
     return entries, off
 
 
+def parse_translation_data(blob, num_languages, lang_delim):
+    """Bounded structural decode of one form's TranslationData blob.
+
+    Empirically, each blob is a sequence of UTF-16LE lines terminated by
+    CRLF. A line with no ``lang_delim`` byte is a section header (a fixed,
+    generic TsiLang schema name such as ``stCaptions_Unicode``, not
+    Faronics- or form-specific). A line that contains the delimiter is a
+    record belonging to the most recent header: ``name`` + ``lang_delim``
+    + one value per declared language + a trailing ``lang_delim`` (hence
+    ``num_languages + 2`` split fields with an empty last field).
+
+    This function returns the section names, record names (Delphi
+    property/control identifiers -- structural symbols, not translated
+    prose) and, for each record, only the per-language value *lengths* in
+    UTF-16LE code units. It never returns, stores, or prints the literal
+    per-language text. Raises TsiLangError if the blob does not match
+    this layout, rather than guessing a looser one.
+    """
+    if lang_delim < 0 or lang_delim > 0xFF:
+        raise TsiLangError("LangDelim out of byte range: %r" % (lang_delim,))
+    delim = bytes([lang_delim, 0])
+    if len(blob) % 2:
+        raise TsiLangError("TranslationData length is not UTF-16LE aligned")
+    if not blob.endswith(CRLF_LE):
+        raise TsiLangError("TranslationData does not end with a CRLF record terminator")
+    body = blob[:-len(CRLF_LE)]
+    lines = body.split(CRLF_LE) if body else []
+    if len(lines) > MAX_TRANSLATION_LINES:
+        raise TsiLangError("TranslationData line count exceeds bound")
+    sections = []
+    current = None
+    for line in lines:
+        fields = line.split(delim)
+        if any(len(f) // 2 > MAX_TRANSLATION_FIELD_CHARS for f in fields):
+            raise TsiLangError("TranslationData field exceeds bound")
+        if len(fields) == 1:
+            current = {"name": fields[0].decode("utf-16-le"), "records": []}
+            sections.append(current)
+            continue
+        if current is None:
+            raise TsiLangError("TranslationData record precedes any section header")
+        if len(fields) != num_languages + 2:
+            raise TsiLangError(
+                "TranslationData record field count %d != expected %d"
+                % (len(fields), num_languages + 2)
+            )
+        if fields[-1] != b"":
+            raise TsiLangError("TranslationData record missing trailing delimiter")
+        current["records"].append({
+            "name": fields[0].decode("utf-16-le"),
+            "value_lengths": [len(f) // 2 for f in fields[1:-1]],
+        })
+    return {
+        "schema": "rea-015-v-tsilang-translation-data-v1",
+        "lang_delim": lang_delim,
+        "num_languages": num_languages,
+        "section_count": len(sections),
+        "sections": [
+            {"name": s["name"], "record_count": len(s["records"]), "records": s["records"]}
+            for s in sections
+        ],
+        "limitations": (
+            "Decodes only the record layout (section names, property/control "
+            "identifiers, and per-language value lengths in UTF-16LE code "
+            "units); never reads, stores, or prints the literal translated "
+            "text itself."
+        ),
+    }
+
+
 def parse_stream(data):
     """Fully decode one TsiLang SIB resource; raises TsiLangError unless
     every byte is accounted for, including the trailing terminator.
@@ -214,7 +291,7 @@ def parse_stream(data):
         component = _read_component(cursor, 0)
         off = cursor.off
         translation = component["properties"].get(b"TranslationData")
-        forms.append({
+        form = {
             "index_name": entry["name"].decode("latin1"),
             "index_value": entry["index_value"],
             "component_class": component["class"].decode("latin1"),
@@ -225,7 +302,22 @@ def parse_stream(data):
             "translation_data_sha256": (
                 hashlib.sha256(translation).hexdigest() if translation is not None else None
             ),
-        })
+        }
+        if translation is not None:
+            num_languages = component["properties"].get(b"NumOfLanguages")
+            lang_delim = component["properties"].get(b"LangDelim")
+            if isinstance(num_languages, int) and isinstance(lang_delim, int):
+                try:
+                    form["translation_data_structure"] = parse_translation_data(
+                        translation, num_languages, lang_delim
+                    )
+                except TsiLangError as exc:
+                    form["translation_data_structure_error"] = str(exc)
+            else:
+                form["translation_data_structure_error"] = (
+                    "NumOfLanguages/LangDelim missing or not an integer property"
+                )
+        forms.append(form)
     trailer = data[off:off + len(TRAILER)]
     if trailer != TRAILER:
         raise TsiLangError("Unexpected trailing bytes after last component: %r" % trailer)

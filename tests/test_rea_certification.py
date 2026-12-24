@@ -9,8 +9,8 @@ import unittest
 from unittest import mock
 
 from tools.rea_certification import (
-    CLAIMS, CertificateError, assess, check_receipt, render, safe_path,
-    sha_file, verify_claim_policy,
+    CLAIMS, CertificateError, assess, check_contract, check_receipt,
+    check_scenario_matrix, render, safe_path, sha_file, verify_claim_policy,
 )
 
 
@@ -118,7 +118,35 @@ class CertificationTests(unittest.TestCase):
         with self.assertRaisesRegex(CertificateError, "too large"):
             sha_file(test, limit=2)
 
-    def make_signed_proof(self, claim_id, signer, private_key, trusted):
+    def make_contract_ref(self, claim_id, functions=None):
+        if functions is None:
+            functions = [{"id": claim_id + "_fn1", "status": "documented",
+                          "evidence": "synthetic trace for " + claim_id}]
+        contract_dir = self.root / "docs/contracts"
+        contract_dir.mkdir(parents=True, exist_ok=True)
+        rel = "docs/contracts/" + claim_id + "_contract.json"
+        path = self.root / rel
+        path.write_text(json.dumps(
+            {"schema": "rea-function-contract-v1", "functions": functions},
+            sort_keys=True), encoding="utf-8")
+        return {"path": rel, "sha256": sha_file(path)}
+
+    def make_scenario_matrix_ref(self, claim_id, categories=None):
+        if categories is None:
+            categories = {c: [claim_id + "_" + c + "_1"]
+                          for c in ("positive", "negative", "failure", "state")}
+        matrix_dir = self.root / "docs/certification/scenarios"
+        matrix_dir.mkdir(parents=True, exist_ok=True)
+        rel = "docs/certification/scenarios/" + claim_id + "_matrix.json"
+        path = self.root / rel
+        doc = {"schema": "rea-scenario-matrix-v1"}
+        doc.update(categories)
+        path.write_text(json.dumps(doc, sort_keys=True), encoding="utf-8")
+        return {"path": rel, "sha256": sha_file(path)}
+
+    def make_signed_proof(self, claim_id, signer, private_key, trusted,
+                           contract_functions=None, scenario_categories=None,
+                           prohibited_content=None, evidence_type=None):
         receipt_dir = self.root / "docs/certification/receipts"
         proof_dir = self.root / "docs/certification/proofs"
         receipt_dir.mkdir(parents=True, exist_ok=True)
@@ -126,6 +154,13 @@ class CertificationTests(unittest.TestCase):
         artifact_rel = "docs/certification/proofs/" + claim_id + ".txt"
         artifact = self.root / artifact_rel
         artifact.write_text("Synthetic proof for "+claim_id, encoding="utf-8")
+        if prohibited_content is None:
+            prohibited_content = {"proprietary_code_copied": False,
+                                   "protection_bypass_or_evasion": False}
+        if evidence_type is None:
+            evidence_type = ("windows7_vm_independent"
+                              if claim_id in ("windows7_x86", "windows7_x64")
+                              else "synthetic_test")
         payload = {
             "schema": "rea-signed-receipt-v1", "claim_id": claim_id,
             "scope_sha256": sha_file(self.root / "docs/coverage/scope.json"),
@@ -135,6 +170,10 @@ class CertificationTests(unittest.TestCase):
             "reviewed_at": "2026-10-29T12:00:00Z",
             "test_cases": ["fixture-"+claim_id],
             "artifacts": [{"path": artifact_rel, "sha256": sha_file(artifact)}],
+            "contract": self.make_contract_ref(claim_id, contract_functions),
+            "scenario_matrix": self.make_scenario_matrix_ref(claim_id, scenario_categories),
+            "prohibited_content": prohibited_content,
+            "evidence_type": evidence_type,
         }
         if claim_id in ("windows7_x86", "windows7_x64"):
             payload["platform"] = "windows7-sp1-" + claim_id.split("_")[-1]
@@ -188,6 +227,176 @@ class CertificationTests(unittest.TestCase):
         # Repo-provided public keys cannot become their own trust anchors.
         with self.assertRaisesRegex(CertificateError, "outside repository"):
             self.fake_assess(policy, complete=True, trust=self.root)
+
+    def make_trusted_full_policy(self, **overrides_by_claim):
+        """Build a fully-signed policy; overrides_by_claim maps claim id to
+        kwargs forwarded to make_signed_proof (for the negative-path tests)."""
+        trust = self.base / "trusted_keys"
+        if not trust.is_dir():
+            trust.mkdir()
+        keys = {}
+        for ident in ("ExecutorA", "AuditorB"):
+            private = self.base / (ident + ".key")
+            if not private.is_file():
+                subprocess.run(
+                    ["openssl", "genpkey", "-algorithm", "RSA",
+                     "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(private)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+                with (trust / (ident + ".pem")).open("wb") as dest:
+                    subprocess.run(
+                        ["openssl", "pkey", "-in", str(private), "-pubout"],
+                        stdout=dest, stderr=subprocess.PIPE, check=True)
+            keys[ident] = private
+        policy = policy_pending()
+        for i, ident in enumerate(CLAIMS):
+            signer = "AuditorB" if ident == "independent_review" else "ExecutorA"
+            policy["claims"][i] = self.make_signed_proof(
+                ident, signer, keys[signer], trust,
+                **overrides_by_claim.get(ident, {}))
+        return policy, trust
+
+    # -- Rule 1: traceable contract, unknowns never silently omitted. -----
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_receipt_without_contract_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy()
+        receipt_path = self.root / policy["claims"][0]["receipt"]
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+        del data["contract"]
+        receipt_path.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        policy["claims"][0]["receipt_sha256"] = sha_file(receipt_path)
+        with self.assertRaisesRegex(CertificateError, "traceable function contract"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_contract_function_with_unresolved_status_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy(inventory={
+            "contract_functions": [{"id": "fn1", "status": "maybe"}]})
+        with self.assertRaisesRegex(CertificateError, "not explicitly documented or unknown"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_documented_function_without_evidence_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy(inventory={
+            "contract_functions": [{"id": "fn1", "status": "documented"}]})
+        with self.assertRaisesRegex(CertificateError, "lacks traceable evidence"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    def test_check_contract_requires_nonempty_function_list(self):
+        contract_dir = self.root / "docs/contracts"
+        contract_dir.mkdir(parents=True, exist_ok=True)
+        path = contract_dir / "solo_contract.json"
+        path.write_text(json.dumps(
+            {"schema": "rea-function-contract-v1", "functions": []}), encoding="utf-8")
+        with self.assertRaisesRegex(CertificateError, "lists no functions"):
+            check_contract(self.root, {
+                "path": "docs/contracts/solo_contract.json",
+                "sha256": sha_file(path)})
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_unknown_function_is_accepted_without_evidence_but_counted(self):
+        policy, trust = self.make_trusted_full_policy(inventory={
+            "contract_functions": [{"id": "fn1", "status": "unknown"}]})
+        r = self.fake_assess(policy, complete=True, trust=trust)
+        self.assertEqual(r["unknown_functions_remaining"], 1)
+
+    # -- Rule 2: mandatory scenario matrix (positive/negative/failure/state).
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_receipt_without_scenario_matrix_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy()
+        receipt_path = self.root / policy["claims"][0]["receipt"]
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+        del data["scenario_matrix"]
+        receipt_path.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        policy["claims"][0]["receipt_sha256"] = sha_file(receipt_path)
+        with self.assertRaisesRegex(CertificateError, "mandatory scenario matrix"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_scenario_matrix_missing_a_required_category_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy(semantics={
+            "scenario_categories": {
+                "positive": ["p1"], "negative": ["n1"], "failure": ["f1"], "state": []}})
+        with self.assertRaisesRegex(CertificateError, "missing distinct cases for category: state"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    def test_check_scenario_matrix_rejects_duplicate_cases(self):
+        ref = self.make_scenario_matrix_ref("dup", {
+            "positive": ["p1", "p1"], "negative": ["n1"], "failure": ["f1"], "state": ["s1"]})
+        with self.assertRaisesRegex(CertificateError, "positive"):
+            check_scenario_matrix(self.root, ref)
+
+    # -- Rule 3: synthetic AND Windows 7 VM evidence, never one for the other.
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_windows7_claim_cannot_declare_synthetic_evidence_type(self):
+        policy, trust = self.make_trusted_full_policy(
+            windows7_x86={"evidence_type": "synthetic_test"})
+        with self.assertRaisesRegex(CertificateError, "Evidence type does not match"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_non_windows_claim_cannot_declare_vm_evidence_type(self):
+        policy, trust = self.make_trusted_full_policy(
+            structural={"evidence_type": "windows7_vm_independent"})
+        with self.assertRaisesRegex(CertificateError, "Evidence type does not match"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_full_certification_carries_both_evidence_types(self):
+        policy, trust = self.make_trusted_full_policy()
+        r = self.fake_assess(policy, complete=True, trust=trust)
+        self.assertTrue(r["certified"])
+
+    # -- Rule 4: "100%"/certified only when zero unknowns remain. ---------
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_any_unknown_function_blocks_full_certification(self):
+        policy, trust = self.make_trusted_full_policy(drivers={
+            "contract_functions": [{"id": "driver_fn", "status": "unknown"}]})
+        r = self.fake_assess(policy, complete=True, trust=trust)
+        self.assertFalse(r["certified"])
+        self.assertTrue(any("unknown function" in b for b in r["blockers"]))
+        self.assertEqual(r["unknown_functions_remaining"], 1)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_zero_unknowns_required_for_certified_status_text(self):
+        policy, trust = self.make_trusted_full_policy(drivers={
+            "contract_functions": [{"id": "driver_fn", "status": "unknown"}]})
+        r = self.fake_assess(policy, complete=True, trust=trust)
+        text = render(policy, r)
+        self.assertIn("NAO CERTIFICADO", text)
+
+    # -- Rule 5: explicit, auditable prohibition of proprietary copies and
+    #    protection bypass/evasion content. -------------------------------
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_declared_proprietary_copy_fails_the_run(self):
+        policy, trust = self.make_trusted_full_policy(equivalence={
+            "prohibited_content": {"proprietary_code_copied": True,
+                                    "protection_bypass_or_evasion": False}})
+        with self.assertRaisesRegex(CertificateError, "Prohibited content declared"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_declared_protection_bypass_fails_the_run(self):
+        policy, trust = self.make_trusted_full_policy(equivalence={
+            "prohibited_content": {"proprietary_code_copied": False,
+                                    "protection_bypass_or_evasion": True}})
+        with self.assertRaisesRegex(CertificateError, "Prohibited content declared"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_missing_prohibited_content_declaration_fails_the_run(self):
+        policy, trust = self.make_trusted_full_policy()
+        receipt_path = self.root / policy["claims"][0]["receipt"]
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+        del data["prohibited_content"]
+        receipt_path.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        policy["claims"][0]["receipt_sha256"] = sha_file(receipt_path)
+        with self.assertRaisesRegex(CertificateError, "prohibited-content declaration"):
+            self.fake_assess(policy, complete=True, trust=trust)
 
 
 if __name__ == "__main__":
