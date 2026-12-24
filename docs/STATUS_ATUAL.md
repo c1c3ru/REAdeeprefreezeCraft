@@ -195,6 +195,7 @@ Evidências:
 
 - [ ] Exigir evidências independentes x86 e x64
 - [ ] Publicar aprovação/reprovação ou não verificado por contrato, com rastreabilidade
+- [ ] Cumprir as cinco regras explícitas de CERTIFICATION_POLICY.md: contrato rastreável sem funções omitidas, matriz de cenários positivo/negativo/falha/estado, evidência sintética e de VM Windows 7 nunca uma pela outra, zero funções 'unknown' remanescentes para declarar certificado, e gate automático que falha a execução se houver cópia de código proprietário ou bypass/evasão de proteção declarados
 
 Evidências:
 - [tools/rea_certification.py](../tools/rea_certification.py)
@@ -303,6 +304,7 @@ Evidências:
 - [ ] Cada função/integração tem contrato e evidência ou pendência explícita
 - [ ] Comparar comportamento observável em ambos Windows 7 SP1 x86/x64
 - [ ] Nunca emitir 100% sem validação e denominador global completos
+- [ ] Cada contrato referenciado segue o esquema rea-function-contract-v1 de CERTIFICATION_POLICY.md (toda função documentada com evidência ou marcada unknown, nunca omitida) e cada recibo traz a matriz de cenários positivo/negativo/falha/estado
 
 ## Engenharia de loop: protocolo de conclusão
 
