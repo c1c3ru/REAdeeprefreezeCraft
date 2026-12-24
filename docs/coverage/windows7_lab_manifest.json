@@ -1,0 +1,74 @@
+{
+  "schema": "rea-windows7-lab-v1",
+  "as_of": "2026-12-24",
+  "architectures": {
+    "x86": {
+      "vm": {
+        "vm_id": "pendente-x86",
+        "architecture": "x86",
+        "os_build": "Pendente (acesso a VM Windows 7 SP1 x86 licenciada não disponível)",
+        "installed_updates": [],
+        "snapshot_id": null,
+        "snapshot_timestamp": null,
+        "authorized_operator": null,
+        "independent_reviewer": null
+      },
+      "checklist": {
+        "signature_validation": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "installation": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "boot": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "removal": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "failure_handling": {
+          "status": "bloqueado",
+          "evidence": null
+        }
+      }
+    },
+    "x64": {
+      "vm": {
+        "vm_id": "pendente-x64",
+        "architecture": "x64",
+        "os_build": "Pendente (acesso a VM Windows 7 SP1 x64 licenciada não disponível)",
+        "installed_updates": [],
+        "snapshot_id": null,
+        "snapshot_timestamp": null,
+        "authorized_operator": null,
+        "independent_reviewer": null
+      },
+      "checklist": {
+        "signature_validation": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "installation": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "boot": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "removal": {
+          "status": "bloqueado",
+          "evidence": null
+        },
+        "failure_handling": {
+          "status": "bloqueado",
+          "evidence": null
+        }
+      }
+    }
+  }
+}

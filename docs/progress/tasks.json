@@ -182,14 +182,18 @@
         "tests/test_rea_driver_evidence.py",
         "docs/coverage/REA009_DRIVER_PROVENANCE.md",
         "docs/coverage/rea009_checkpoint.json",
-        "docs/acceleration/ENGINEERING_LOOP_PARALLEL_2026-10-29.md"
+        "docs/acceleration/ENGINEERING_LOOP_PARALLEL_2026-10-29.md",
+        "tools/rea_windows7_lab.py",
+        "tests/test_rea_windows7_lab.py",
+        "docs/coverage/windows7_lab_manifest.json",
+        "docs/coverage/WINDOWS7_LAB_STATUS.md"
       ],
       "acceptance": [
         "Separar referências textuais de drivers efetivamente encontrados",
         "Registrar SHA-256, arquitetura e verificação de assinatura de cada artefato"
       ],
       "issue": "https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/11",
-      "next_action": "Em paralelo à REA-015, obter drivers .sys e catálogos originais de instalação autorizada em VM isolada, registrar hashes/assinaturas e destravar validação Win7 x86/x64; nenhum driver recuperado neste ciclo.",
+      "next_action": "O esquema/ferramenta de laboratório Win7 (tools/rea_windows7_lab.py) já existe e aplica por código as cinco regras de validação (snapshot+operador antes de qualquer status, vocabulário aprovado/reprovado/bloqueado/não testado com evidência obrigatória, gate de Frozen/Thawed só com authorized+safe, proibição de reuso de evidência entre x86/x64, e rejeição de evidência ci_linux_python sustentando aprovado/reprovado); isso não recupera nenhum driver real. Em paralelo à REA-015, obter drivers .sys e catálogos originais de instalação autorizada em VM isolada, registrar hashes/assinaturas e destravar validação Win7 x86/x64; nenhum driver recuperado neste ciclo.",
       "blocker": "Binários completos .sys e eventuais catálogos de assinatura não estão presentes no pacote ZIP visível; o overlay de 7.836.809 bytes e o conteúdo UPX ainda não foram classificados; exigir artefatos legítimos/VM para verificar SHA-256, arquitetura e assinatura por driver."
     },
     {
@@ -201,13 +205,18 @@
       "depends_on": [
         "REA-009"
       ],
-      "evidence": [],
+      "evidence": [
+        "tools/rea_windows7_lab.py",
+        "tests/test_rea_windows7_lab.py",
+        "docs/coverage/windows7_lab_manifest.json",
+        "docs/coverage/WINDOWS7_LAB_STATUS.md"
+      ],
       "acceptance": [
         "Documentar VM, patches, driver, instalação, boot, remoção e falhas",
         "Anexar resultados verificáveis e snapshots da arquitetura x86"
       ],
       "issue": "https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/12",
-      "next_action": "Preparar VM descartável x86 e acesso autorizado",
+      "next_action": "O esquema/ferramenta de laboratório (tools/rea_windows7_lab.py) agora existe e aplica as cinco regras por código; o manifesto atual (docs/coverage/windows7_lab_manifest.json) registra x86 honestamente como bloqueado, sem VM, snapshot ou operador autorizado. Preparar VM descartável x86 e acesso autorizado permanece pendente — esta mudança não supre acesso a VM Windows 7 licenciada nem driver .sys (REA-009).",
       "blocker": "Faltam VM Windows 7 SP1 x86 autorizada, snapshots e artefatos/assinaturas verificados"
     },
     {
@@ -219,13 +228,18 @@
       "depends_on": [
         "REA-009"
       ],
-      "evidence": [],
+      "evidence": [
+        "tools/rea_windows7_lab.py",
+        "tests/test_rea_windows7_lab.py",
+        "docs/coverage/windows7_lab_manifest.json",
+        "docs/coverage/WINDOWS7_LAB_STATUS.md"
+      ],
       "acceptance": [
         "Documentar VM, patches, driver, instalação, boot, remoção e falhas",
         "Anexar resultados verificáveis e snapshots da arquitetura x64"
       ],
       "issue": "https://github.com/c1c3ru/REAdeeprefreezeCraft/issues/12",
-      "next_action": "Preparar VM descartável x64 e acesso autorizado",
+      "next_action": "O esquema/ferramenta de laboratório (tools/rea_windows7_lab.py) agora existe e aplica as cinco regras por código; o manifesto atual (docs/coverage/windows7_lab_manifest.json) registra x64 honestamente como bloqueado, sem VM, snapshot ou operador autorizado. Preparar VM descartável x64 e acesso autorizado permanece pendente — esta mudança não supre acesso a VM Windows 7 licenciada nem driver .sys (REA-009).",
       "blocker": "Faltam VM Windows 7 SP1 x64 autorizada, snapshots e artefatos/assinaturas verificados"
     },
     {
@@ -389,7 +403,10 @@
       "depends_on": [
         "REA-015"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/analyses/FUNCTION_CFG_2026-12-23.md",
+        "docs/contracts/rea016_function3.json"
+      ],
       "acceptance": [
         "Fechar denominadores executáveis de cada PE e arquitetura",
         "Classificar código/dados/desconhecidos e resolver funções, desvios e chamadas",
