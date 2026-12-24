@@ -38,3 +38,15 @@ Resultados permitidos: aprovado, reprovado, bloqueado, não testado. Para reprov
 | x64 | Não testado | Pendente | Pendente |
 
 Não reutilizar evidências entre arquiteturas. Não publicar imagens de discos, chaves, binários proprietários nem conteúdo de memória. Não marcar a issue #12 como concluída até o cumprimento dos critérios existentes e a revisão independente. Este modelo não altera o manifesto de cobertura ou de certificação.
+
+## Versão aplicada por código
+
+Este modelo continua sendo o template vazio para preenchimento humano. A
+versão que recusa dados inválidos — snapshot/operador ausentes, reuso de
+evidência entre x86/x64, transição Frozen/Thawed sem `authorized`+`safe`
+explícitos, e evidência de CI Linux/Python sustentando "aprovado" — é
+`tools/rea_windows7_lab.py` (testes em `tests/test_rea_windows7_lab.py`,
+manifesto atual em `docs/coverage/windows7_lab_manifest.json`, relatório
+gerado em `docs/coverage/WINDOWS7_LAB_STATUS.md`). Enquanto não houver
+driver `.sys` recuperado (REA-009) e acesso a VM Windows 7 licenciada, o
+manifesto real permanece com todos os itens em "bloqueado".

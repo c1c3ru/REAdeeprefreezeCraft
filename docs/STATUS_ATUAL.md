@@ -167,6 +167,10 @@ Evidências:
 - [docs/coverage/REA009_DRIVER_PROVENANCE.md](../docs/coverage/REA009_DRIVER_PROVENANCE.md)
 - [docs/coverage/rea009_checkpoint.json](../docs/coverage/rea009_checkpoint.json)
 - [docs/acceleration/ENGINEERING_LOOP_PARALLEL_2026-10-29.md](../docs/acceleration/ENGINEERING_LOOP_PARALLEL_2026-10-29.md)
+- [tools/rea_windows7_lab.py](../tools/rea_windows7_lab.py)
+- [tests/test_rea_windows7_lab.py](../tests/test_rea_windows7_lab.py)
+- [docs/coverage/windows7_lab_manifest.json](../docs/coverage/windows7_lab_manifest.json)
+- [docs/coverage/WINDOWS7_LAB_STATUS.md](../docs/coverage/WINDOWS7_LAB_STATUS.md)
 
 ### REA-010 — Validar Windows 7 SP1 x86 em VM isolada
 
@@ -175,12 +179,24 @@ Evidências:
 - [ ] Documentar VM, patches, driver, instalação, boot, remoção e falhas
 - [ ] Anexar resultados verificáveis e snapshots da arquitetura x86
 
+Evidências:
+- [tools/rea_windows7_lab.py](../tools/rea_windows7_lab.py)
+- [tests/test_rea_windows7_lab.py](../tests/test_rea_windows7_lab.py)
+- [docs/coverage/windows7_lab_manifest.json](../docs/coverage/windows7_lab_manifest.json)
+- [docs/coverage/WINDOWS7_LAB_STATUS.md](../docs/coverage/WINDOWS7_LAB_STATUS.md)
+
 ### REA-011 — Validar Windows 7 SP1 x64 em VM isolada
 
 **Status:** blocked · **Etapa:** Laboratório
 
 - [ ] Documentar VM, patches, driver, instalação, boot, remoção e falhas
 - [ ] Anexar resultados verificáveis e snapshots da arquitetura x64
+
+Evidências:
+- [tools/rea_windows7_lab.py](../tools/rea_windows7_lab.py)
+- [tests/test_rea_windows7_lab.py](../tests/test_rea_windows7_lab.py)
+- [docs/coverage/windows7_lab_manifest.json](../docs/coverage/windows7_lab_manifest.json)
+- [docs/coverage/WINDOWS7_LAB_STATUS.md](../docs/coverage/WINDOWS7_LAB_STATUS.md)
 
 ### REA-012 — Construir contratos e testes de equivalência observável
 
