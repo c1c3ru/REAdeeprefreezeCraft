@@ -103,11 +103,37 @@ O [relatório REA-015/M](REA015_PATH_INDIRECT_2026-10-29.md) confirma, por **39 
 
 O [plano REA-015/N](REA015_RUNTIME_CAPTURE_PLAN_2026-10-29.md) introduz `tools/rea_runtime_file_correlation.py`, que **não executa o instalador**: recebe um registro local sanitizado de eventos `CreateFileA`/`ReadFile`, valida PID/handle/ordem/offset/limites e confronta SHA-256 do arquivo e dos buffers retornados com os bytes do PE `CLOUD_INSTALLER` ou do overlay, extraídos somente em memória e fixados por hashes originais. **18 testes sintéticos** exercitam correspondências e negativas; leituras sobrepostas não inflam cobertura. **Nenhum registro Win7 real foi obtido**; o resultado é explicitamente classificado como consistência local de hashes, não evidência autenticada de execução nem decodificação do corpo. REA-015 permanece aberta; recibos de certificação 0/8.
 
+## Subciclo O — categorias de fechamento e veredito reprodutível (24/12/2026)
+
+`tools/rea_recursive_inventory.py` passou a classificar **todo** item descoberto e **todo** nome de driver conhecido em exatamente uma de quatro categorias de fechamento: `extracted_confirmed_file` (arquivo extraído/confirmado por assinatura e, quando PE, por estrutura válida), `pe_candidate_unconfirmed` (assinatura `MZ` presente mas estrutura PE não confirmada), `name_reference_only` (apenas o nome aparece como string, sem bytes próprios) e `missing_unresolved` (nem arquivo nem nome encontrados, ou formato de dados não identificado). A nova função `evaluate_closure()` só relata **fechado** quando não resta nenhum item fora de `extracted_confirmed_file` — caso contrário lista exatamente os itens em aberto (`closure.open_items`).
+
+Execução reprodutível contra a amostra pinada (SHA-256 `f2e1a70e3becff235c886c6092d3d8a5928404bbe43f9c0c6360e428daa64671`, validado localmente antes da execução):
+
+```bash
+python -m tools.rea_recursive_inventory --archive userfreezer.zip \
+  --expect-sha256 f2e1a70e3becff235c886c6092d3d8a5928404bbe43f9c0c6360e428daa64671 \
+  --json rea015_inventory.json --markdown rea015_inventory.md
+```
+
+Resultado real (não simulado):
+
+- **205** artefatos/recursos visitados, **3** PEs com cabeçalho válido, **15** entradas de arquivo no ZIP.
+- Classificação de fechamento: `extracted_confirmed_file` = **46**, `pe_candidate_unconfirmed` = **0**, `name_reference_only` = **0** (nenhum artefato de dados cai aqui; os quatro drivers caem abaixo), `missing_unresolved` = **159**.
+- Os **4 nomes de driver conhecidos** (`DeepFrz.sys`, `DeepFrzx64.sys`, `FarSpace.sys`, `FarSpaceX64.sys`) resolvem todos para `name_reference_only`: nenhum binário `.sys` confirmado existe no ZIP ou nos dois PEs embutidos.
+- `unresolved`: **161** itens — **159** folhas de recurso com formato não identificado (ícones, bitmaps, version info, dados de formulário fora dos sinais reconhecidos) e **2** PEs empacotados (`CLOUD_INSTALLER`, `RSC_WU_CMD_LINE`) com código original ainda não recuperado.
+- `closure.open_items` soma **324** entradas (159 artefatos + 159 pendências de formato + 2 pendências de empacotamento + 4 drivers por nome), cada uma nomeando o caminho exato do item pendente — nenhuma permanece implícita.
+- **Veredito:** `scope_closed = false`. **O inventário permanece explicitamente aberto.**
+
+Composição dos 46 `extracted_confirmed_file`: 3 `observed_pe`, 14 `rtf_document`, 13 `url_shortcut`, 7 `png_image`, 4 `delphi_form_data`, 3 `jpeg_image`, 1 `text`, 1 `tsilang_translation_data` (soma 46 = 205 − 159). Os 159 `missing_unresolved` são todos `unclassified_data`: folhas de recurso (ícones, bitmaps não-PNG, tabelas de version info, dados de formulário) cujo conteúdo não casa com nenhuma assinatura reconhecida por `classify()`. A mudança deste subciclo não é na contagem — é que cada um desses 159 itens agora está rotulado e listado individualmente em `closure.open_items`, em vez de apenas somado, de modo que o fechamento depende de resolver cada item nomeado, não de uma contagem agregada.
+
+`tools/rea_coverage.py` ganhou `reconcile()`, chamado automaticamente por `validate()`: rejeita duas entradas do manifesto (`components` + `identified_data_resources`) com o mesmo `path` ou o mesmo `sha256` sob ids diferentes (artefato duplicado) e rejeita um `path` aninhado (`pai::filho`) cujo contêiner pai não esteja listado no manifesto (entrada órfã). `docs/coverage/scope.json` já passa nessa checagem sem alterações: os três PEs e o recurso TsiLang aninhado referenciam corretamente seus contêineres pai, e nenhum `path`/`sha256` se repete.
+
 ## O que permanece para concluir REA-015
 
-1. A classificação do cabeçalho SIB como TsiLang foi concluída; **resta documentar o esquema interno dos registros** para fechar a cobertura de dados. Não inferir que as traduções tenham sido completamente decodificadas.
-2. O layout de seções UPX0/UPX1 foi identificado; **resta obter cobertura verificável do código descompactado**, sob controle de tamanho e sem executar drivers.
-3. Conferir módulos externos, drivers e dependências de instalação autorizadas; encadear ao REA-009.
-4. Reconciliar todos os módulos com `docs/coverage/scope.json` e só alterar `discovery_closed` depois de resolver os desconhecidos relevantes.
+1. A classificação do cabeçalho SIB como TsiLang e o esquema interno dos registros (seções/propriedades/comprimentos por idioma) foram concluídos (REA-015/U e V). O texto traduzido em si permanece, por desenho, nunca lido/armazenado.
+2. O layout de seções UPX0/UPX1 foi identificado; **resta obter cobertura verificável do código descompactado**, sob controle de tamanho e sem executar drivers (2 PEs empacotados, ver pendências `packed_pe_uncompressed_code_unavailable`).
+3. Conferir módulos externos, drivers e dependências de instalação autorizadas; encadear ao REA-009. Os 4 nomes de driver conhecidos permanecem em `name_reference_only`.
+4. Resolver individualmente os **159 recursos `missing_unresolved`** listados em `closure.open_items` (Subciclo O): identificar ou descartar formato para cada folha antes de reclassificá-la.
+5. `docs/coverage/scope.json` já está reconciliado por `tools.rea_coverage.reconcile()` (sem entradas órfãs ou duplicadas); `discovery_closed` só pode mudar para `true` depois que o gate `evaluate_closure()` deste documento relatar `scope_closed: true` sobre a amostra real.
 
-**Status:** **REA-015 aberta / em execução por ciclos**, não concluída. Este relatório certifica apenas a contagem de folhas dos diretórios PE que já estão visíveis. Não certifica 100% de códigos, funções, interfaces, semântica ou Windows 7 SP1.
+**Status:** **REA-015 aberta / em execução por ciclos**, não concluída. O gate de fechamento (Subciclo O) relata explicitamente `scope_closed: false` com 324 itens nomeados em aberto. Este relatório não certifica 100% de códigos, funções, interfaces, semântica ou Windows 7 SP1.
