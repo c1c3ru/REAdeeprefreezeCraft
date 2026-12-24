@@ -31,9 +31,68 @@ KNOWN_DRIVER_NAMES = ("DeepFrz.sys", "DeepFrzx64.sys",
 TSILANG_HEADER = b"SIB file: TsiLang binary translation data\x00"
 KNOWN_LANGUAGE_TOKENS = (b"PORTUGUESE", b"JAPANESE", b"CHINESE_SIMPLIFIED")
 
+# REA-015 closure categories: every discovered item and every known driver
+# name must resolve to exactly one of these four buckets (see
+# docs/coverage/REA015_RECURSIVE_DISCOVERY.md).
+CLOSURE_EXTRACTED_CONFIRMED = "extracted_confirmed_file"
+CLOSURE_PE_CANDIDATE_UNCONFIRMED = "pe_candidate_unconfirmed"
+CLOSURE_NAME_REFERENCE_ONLY = "name_reference_only"
+CLOSURE_MISSING_UNRESOLVED = "missing_unresolved"
+CLOSURE_CATEGORIES = (
+    CLOSURE_EXTRACTED_CONFIRMED, CLOSURE_PE_CANDIDATE_UNCONFIRMED,
+    CLOSURE_NAME_REFERENCE_ONLY, CLOSURE_MISSING_UNRESOLVED,
+)
+_CLOSURE_BUCKET_BY_CLASSIFICATION = {
+    "observed_pe": CLOSURE_EXTRACTED_CONFIRMED,
+    "zip_container": CLOSURE_EXTRACTED_CONFIRMED,
+    "tsilang_translation_data": CLOSURE_EXTRACTED_CONFIRMED,
+    "png_image": CLOSURE_EXTRACTED_CONFIRMED,
+    "jpeg_image": CLOSURE_EXTRACTED_CONFIRMED,
+    "rtf_document": CLOSURE_EXTRACTED_CONFIRMED,
+    "delphi_form_data": CLOSURE_EXTRACTED_CONFIRMED,
+    "url_shortcut": CLOSURE_EXTRACTED_CONFIRMED,
+    "text": CLOSURE_EXTRACTED_CONFIRMED,
+    "pe_candidate": CLOSURE_PE_CANDIDATE_UNCONFIRMED,
+    "invalid_pe_candidate": CLOSURE_PE_CANDIDATE_UNCONFIRMED,
+    "unclassified_data": CLOSURE_MISSING_UNRESOLVED,
+    "sib_container_unknown": CLOSURE_MISSING_UNRESOLVED,
+}
+
 
 class InventoryError(ValueError):
     pass
+
+
+def closure_bucket_for(classification):
+    """Map a per-artifact classification onto one of the four REA-015
+    closure categories: extracted/confirmed file, PE candidate not yet
+    confirmed, bare name/string reference, or missing/unresolved
+    component. An unrecognized classification fails closed into
+    'missing_unresolved' instead of silently counting as resolved.
+    """
+    return _CLOSURE_BUCKET_BY_CLASSIFICATION.get(classification, CLOSURE_MISSING_UNRESOLVED)
+
+
+def evaluate_closure(artifacts, driver_components, unresolved):
+    """REA-015 closure gate. Reports 'closed' only when every discovered
+    artifact is an extracted/confirmed file, every known driver name
+    resolves to a confirmed .sys PE, and no unresolved item remains.
+    Otherwise the inventory stays explicitly open, naming exactly what
+    remains unclassified.
+    """
+    open_items = []
+    for record in artifacts:
+        if record["closure_bucket"] != CLOSURE_EXTRACTED_CONFIRMED:
+            open_items.append(
+                "artifact:" + record["path"] + ":" + record["closure_bucket"])
+    for driver in driver_components:
+        if driver["closure_bucket"] != CLOSURE_EXTRACTED_CONFIRMED:
+            open_items.append(
+                "driver:" + driver["name"] + ":" + driver["closure_bucket"])
+    for item in unresolved:
+        open_items.append("unresolved:" + item["path"] + ":" + item["reason"])
+    open_items = sorted(set(open_items))
+    return {"closed": not open_items, "open_items": open_items}
 
 
 def sha(raw):
@@ -251,8 +310,25 @@ def analyze_archive(path, expected_sha256=None):
     }
     scan_zip(archive, archive.name, 0, state)
     counts = {}
+    bucket_counts = {}
     for record in state["artifacts"]:
         counts[record["classification"]] = counts.get(record["classification"], 0) + 1
+        record["closure_bucket"] = closure_bucket_for(record["classification"])
+        bucket_counts[record["closure_bucket"]] = bucket_counts.get(record["closure_bucket"], 0) + 1
+    driver_components = []
+    for name in KNOWN_DRIVER_NAMES:
+        confirmed = any(path.lower().endswith(name.lower())
+                        for path in state["confirmed_driver_pe_paths"])
+        referenced = any(name in record.get("driver_filename_references", ())
+                         for record in state["artifacts"])
+        if confirmed:
+            bucket = CLOSURE_EXTRACTED_CONFIRMED
+        elif referenced:
+            bucket = CLOSURE_NAME_REFERENCE_ONLY
+        else:
+            bucket = CLOSURE_MISSING_UNRESOLVED
+        driver_components.append({"name": name, "closure_bucket": bucket})
+    closure = evaluate_closure(state["artifacts"], driver_components, state["unresolved"])
     return {
         "schema": "rea-recursive-inventory-v1", "archive_name": archive.name,
         "archive_sha256": source_hash.hexdigest(),
@@ -261,13 +337,20 @@ def analyze_archive(path, expected_sha256=None):
         "top_level_archive_files": sum(1 for r in state["artifacts"]
                                        if r["parent"] == archive.name),
         "class_counts": dict(sorted(counts.items())),
+        "closure_bucket_counts": dict(sorted(bucket_counts.items())),
+        "driver_components": driver_components,
         "confirmed_driver_pe_paths": state["confirmed_driver_pe_paths"],
         "artifacts": state["artifacts"],
         "warnings": state["warnings"],
         "unresolved": state["unresolved"],
-        "scope_closed": False,
-        "scope_reason": ("Recursive syntactic discovery does not prove completeness "
-                         "of packed payloads, runtime dependencies, or drivers."),
+        "closure": closure,
+        "scope_closed": closure["closed"],
+        "scope_reason": (
+            "No unclassified artifact, unconfirmed PE candidate, or unresolved "
+            "driver reference remains in this scan."
+            if closure["closed"] else
+            "Open because: " + "; ".join(closure["open_items"])
+        ),
     }
 
 
@@ -278,16 +361,31 @@ def to_markdown(report):
              "- Artefatos/recursos visitados: %d" % report["artifacts_discovered"],
              "- PEs com cabeçalho válido: %d" % report["pe_count"],
              "- Drivers PE confirmados: %d" % len(report["confirmed_driver_pe_paths"]),
-             "- Inventário integral fechado: **não**", "",
+             "- Inventário integral fechado: **%s**" %
+             ("sim" if report["scope_closed"] else "não"), "",
              "## Artefatos PE", ""]
     for item in report["artifacts"]:
         if item["classification"] == "observed_pe":
             lines += ["- " + item["path"] + " | " + item["sha256"] +
                       " | " + item["machine"] + " | recursos=" + str(item["resource_count"]) +
                       " | marcadores=" + ",".join(item["packer_markers"])]
+    lines += ["", "## Classificação de fechamento (REA-015)", "",
+              "| Categoria | Quantidade |", "|---|---:|"]
+    for category in CLOSURE_CATEGORIES:
+        lines.append("| %s | %d |" %
+                      (category, report["closure_bucket_counts"].get(category, 0)))
+    lines += ["", "## Drivers conhecidos", ""]
+    for driver in report["driver_components"]:
+        lines.append("- " + driver["name"] + ": " + driver["closure_bucket"])
     lines += ["", "## Pendências", ""]
     for item in report["unresolved"]:
         lines.append("- " + item["path"] + ": " + item["reason"])
+    lines += ["", "## Veredito de fechamento", ""]
+    if report["closure"]["closed"]:
+        lines.append("Inventário **fechado**: todo item resolvido é arquivo "
+                      "extraído/confirmado.")
+    else:
+        lines.append("Inventário **aberto**. " + report["scope_reason"])
     lines += ["", "Este relatório não contém payloads nem comprova extração UPX, "
               "driver em disco ou execução de qualquer código.", ""]
     return "\n".join(lines)

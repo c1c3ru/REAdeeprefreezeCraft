@@ -41,7 +41,7 @@
 
 Priorize P0; cada tarefa avança em um PR, com testes e evidências.
 
-- **REA-015 (P0):** Capturar em laboratório autorizado Win7 SP1 o arquivo realmente aberto e buffers ReadFile; converter dumps privados com rea_private_capture_export, verificar hashes e correlator, obter pares pré/pós-XOR e avançar somente com evidência autenticada. UPX, drivers e equivalência continuam pendentes.
+- **REA-015 (P0):** O gate de fechamento (tools/rea_recursive_inventory.evaluate_closure, docs/coverage/REA015_RECURSIVE_DISCOVERY.md Subciclo O) rodou contra a amostra pinada e relatou scope_closed=false com 324 itens nomeados em aberto (159 recursos sem formato identificado, 2 PEs empacotados sem código recuperado, 4 drivers em name_reference_only). Próximo passo imediato: resolver ou descartar individualmente os 159 recursos missing_unresolved. Em paralelo, capturar em laboratório autorizado Win7 SP1 o arquivo realmente aberto e buffers ReadFile; converter dumps privados com rea_private_capture_export, verificar hashes e correlator, obter pares pré/pós-XOR e avançar somente com evidência autenticada. UPX, drivers e equivalência continuam pendentes.
 
 ## Bloqueios e dependências abertas
 

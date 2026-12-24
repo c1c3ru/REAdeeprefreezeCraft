@@ -1,7 +1,7 @@
 {
   "schema": "rea-015-recursive-checkpoint-v1",
-  "date": "2026-10-29",
-  "stage": "partial_subcycle_14_runtime_observation_contract_without_vm",
+  "date": "2026-12-24",
+  "stage": "partial_subcycle_O_closure_categories_and_gate",
   "source": {
     "archive": "userfreezer.zip",
     "sha256": "f2e1a70e3becff235c886c6092d3d8a5928404bbe43f9c0c6360e428daa64671"
@@ -311,5 +311,47 @@
     "live_win7_trace_count": 0,
     "drivers_recovered": 0,
     "global_equivalence_confirmed": false
+  },
+  "closure_categories_and_gate": {
+    "evidence": "docs/coverage/REA015_RECURSIVE_DISCOVERY.md#subciclo-o--categorias-de-fechamento-e-veredito-reprodutível-24122026",
+    "tool": "tools/rea_recursive_inventory.py",
+    "categories": [
+      "extracted_confirmed_file",
+      "pe_candidate_unconfirmed",
+      "name_reference_only",
+      "missing_unresolved"
+    ],
+    "reproduced_against_pinned_sample_sha256": "f2e1a70e3becff235c886c6092d3d8a5928404bbe43f9c0c6360e428daa64671",
+    "artifacts_discovered": 205,
+    "pe_count": 3,
+    "closure_bucket_counts": {
+      "extracted_confirmed_file": 46,
+      "pe_candidate_unconfirmed": 0,
+      "name_reference_only": 0,
+      "missing_unresolved": 159
+    },
+    "driver_components": [
+      {"name": "DeepFrz.sys", "closure_bucket": "name_reference_only"},
+      {"name": "DeepFrzx64.sys", "closure_bucket": "name_reference_only"},
+      {"name": "FarSpace.sys", "closure_bucket": "name_reference_only"},
+      {"name": "FarSpaceX64.sys", "closure_bucket": "name_reference_only"}
+    ],
+    "unresolved_count": 161,
+    "unresolved_by_reason": {
+      "unknown_container_or_data_format": 159,
+      "packed_pe_uncompressed_code_unavailable": 2
+    },
+    "open_items_count": 324,
+    "scope_closed": false
+  },
+  "coverage_manifest_reconciliation": {
+    "tool": "tools/rea_coverage.py",
+    "function": "reconcile",
+    "checks": [
+      "no two components/identified_data_resources share the same path",
+      "no two components/identified_data_resources share the same sha256",
+      "every nested path (parent::child) has its parent container listed"
+    ],
+    "scope_json_passes_without_modification": true
   }
 }

@@ -154,7 +154,43 @@ def validate(manifest, root=None):
             raise CoverageError("Identified data path missing")
     if not isinstance(manifest.get("unknowns"), list):
         raise CoverageError("Unknowns must be explicit")
+    reconcile(manifest)
     return manifest
+
+
+def reconcile(manifest):
+    """REA-015 closure requirement 3: the manifest must have no orphaned
+    entries (a nested resource whose parent container is not itself
+    listed) and no duplicated entries (the same artifact listed twice
+    under two different ids/paths, by path or by SHA-256). Assumes
+    components/identified_data_resources already passed the per-item
+    checks in validate().
+    """
+    components = manifest.get("components", [])
+    identified = manifest.get("identified_data_resources", [])
+    seen_paths, seen_sha256, all_paths = {}, {}, set()
+    for item in components + identified:
+        iid, path = item["id"], item.get("path")
+        if not isinstance(path, str) or not path:
+            raise CoverageError("Reconciliation: missing path for " + iid)
+        if path in seen_paths:
+            raise CoverageError("Duplicate artifact path across %s and %s: %s" %
+                                 (seen_paths[path], iid, path))
+        seen_paths[path] = iid
+        all_paths.add(path)
+        sha = item.get("sha256")
+        if sha:
+            if sha in seen_sha256:
+                raise CoverageError("Duplicate artifact sha256 across %s and %s: %s" %
+                                     (seen_sha256[sha], iid, sha))
+            seen_sha256[sha] = iid
+    for item in components + identified:
+        path = item["path"]
+        if "::" in path and path.rsplit("::", 1)[0] not in all_paths:
+            raise CoverageError("Orphaned nested path (no parent container listed): " + path)
+    return {"component_count": len(components),
+            "identified_data_resource_count": len(identified),
+            "unique_paths": len(all_paths)}
 
 
 def measure(manifest, root=None):

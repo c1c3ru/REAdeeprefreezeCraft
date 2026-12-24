@@ -9,7 +9,7 @@ import unittest
 import zipfile
 
 from tools.rea_coverage import (
-    CoverageError, measure, render, union_size, validate, verify_archive,
+    CoverageError, measure, reconcile, render, union_size, validate, verify_archive,
 )
 
 
@@ -64,6 +64,8 @@ class CoverageTests(unittest.TestCase):
     def test_unknown_denominator_stays_null(self):
         comp = copy.deepcopy(self.data["components"][0])
         comp["id"] = "NESTED"
+        comp["path"] = "bin/nested.exe"
+        comp["sha256"] = hashlib.sha256(b"nested").hexdigest()
         comp["executable_sections"] = []
         comp["decoded_intervals"] = []
         comp["semantics_status"] = "unmeasured"
@@ -188,6 +190,55 @@ class CoverageTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(CoverageError, "decoded intervals"):
             measure(self.data, self.root)
+
+    def test_reconcile_accepts_well_formed_fixture(self):
+        result = reconcile(self.data)
+        self.assertEqual(result["component_count"], 2)
+        self.assertEqual(result["unique_paths"], 2)
+
+    def test_reconcile_rejects_duplicate_path_across_different_ids(self):
+        dup = copy.deepcopy(self.data["components"][0])
+        dup["id"] = "DUPLICATE_PATH"
+        dup["sha256"] = hashlib.sha256(b"other-bytes").hexdigest()
+        self.data["components"].append(dup)
+        with self.assertRaisesRegex(CoverageError, "Duplicate artifact path"):
+            reconcile(self.data)
+
+    def test_reconcile_rejects_duplicate_sha256_across_different_ids(self):
+        dup = copy.deepcopy(self.data["components"][0])
+        dup["id"] = "DUPLICATE_HASH"
+        dup["path"] = "bin/renamed.exe"
+        self.data["components"].append(dup)
+        with self.assertRaisesRegex(CoverageError, "Duplicate artifact sha256"):
+            reconcile(self.data)
+
+    def test_reconcile_rejects_orphaned_nested_path_without_parent(self):
+        self.data["identified_data_resources"] = [{
+            "id": "ORPHAN", "format": "tsilang_translation_data",
+            "path": "no/such/parent.exe::BINARY/4105",
+            "sha256": hashlib.sha256(b"orphan").hexdigest(),
+            "size_bytes": 10, "records_parsed": False,
+        }]
+        with self.assertRaisesRegex(CoverageError, "Orphaned nested path"):
+            reconcile(self.data)
+
+    def test_reconcile_accepts_nested_path_with_listed_parent(self):
+        self.data["identified_data_resources"] = [{
+            "id": "CHILD_DATA", "format": "tsilang_translation_data",
+            "path": "bin/app.exe::BINARY/4105",
+            "sha256": hashlib.sha256(b"child").hexdigest(),
+            "size_bytes": 10, "records_parsed": False,
+        }]
+        result = reconcile(self.data)
+        self.assertEqual(result["identified_data_resource_count"], 1)
+
+    def test_reconcile_runs_automatically_inside_validate(self):
+        dup = copy.deepcopy(self.data["components"][0])
+        dup["id"] = "DUPLICATE_PATH"
+        dup["sha256"] = hashlib.sha256(b"other-bytes").hexdigest()
+        self.data["components"].append(dup)
+        with self.assertRaisesRegex(CoverageError, "Duplicate artifact path"):
+            validate(self.data, self.root)
 
     def test_repository_scope_is_consistent(self):
         root = pathlib.Path(__file__).resolve().parents[1]
