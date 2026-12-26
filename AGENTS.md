@@ -28,3 +28,18 @@ A matriz de CI (Python 3.8 e 3.12) também deve passar. Se não houver ambiente 
 ## Registro obrigatório da entrega
 
 Issue, commit, arquivos alterados, comandos e resultados reais (incluindo falhas), limitações, evidências, revisão independente e situação do aceite. A aprovação do mantenedor não substitui evidência ausente. As questões de laboratório permanecem abertas até validação real.
+
+## Coerência entre GitHub e estado técnico
+
+- Antes de encerrar uma issue por conclusão técnica, conferir o estado do marco
+  correspondente em `docs/progress/tasks.json` e as evidências de aceite. Registrar
+  no comentário de encerramento o commit, PR, validações e limitações.
+- Um encerramento administrativo (duplicidade, escopo adiado ou decisão do
+  mantenedor) deve ter motivo explícito, referência ao acompanhamento restante e
+  não pode promover uma tarefa técnica para `done`.
+- Se o GitHub e o manifesto divergirem, registrar a divergência e a decisão
+  pendente em uma issue de reconciliação. Não reabrir ou alterar os marcos
+  automaticamente, não inventar evidências e não elevar métricas de cobertura.
+- O manifesto e os portões de certificação continuam sendo as fontes de estado
+  técnico; o estado da issue isoladamente não comprova equivalência ou
+  compatibilidade.
