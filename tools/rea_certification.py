@@ -228,11 +228,19 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
             check=False)
         if canonical.returncode or not canonical.stdout:
             raise CertificateError("Trusted signer public key is invalid")
-        # Fingerprint and verify the same canonical key, regardless of PEM formatting.
-        key_fingerprint = hashlib.sha256(canonical.stdout).hexdigest()
+        # Verify the exact public key and derive its mathematical RSA identity.
+        # Other algorithms are not accepted until their identity rules are defined.
         with tempfile.TemporaryDirectory(prefix="rea-review-key-") as key_dir:
             canonical_key = pathlib.Path(key_dir) / "public.der"
             canonical_key.write_bytes(canonical.stdout)
+            rsa_identity = subprocess.run(
+                ["openssl", "rsa", "-pubin", "-inform", "DER",
+                 "-in", str(canonical_key), "-RSAPublicKey_out", "-outform", "DER"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20,
+                check=False)
+            if rsa_identity.returncode or not rsa_identity.stdout:
+                raise CertificateError("Trusted signer must use a supported RSA public key")
+            key_fingerprint = hashlib.sha256(rsa_identity.stdout).hexdigest()
             p = subprocess.run(
                 ["openssl", "dgst", "-sha256", "-keyform", "DER",
                  "-verify", str(canonical_key), "-signature", str(signature),
