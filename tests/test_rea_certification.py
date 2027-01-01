@@ -399,5 +399,22 @@ class CertificationTests(unittest.TestCase):
             self.fake_assess(policy, complete=True, trust=trust)
 
 
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_independent_review_requires_distinct_cryptographic_key(self):
+        policy, trust = self.make_trusted_full_policy()
+        review_index = CLAIMS.index("independent_review")
+        policy["claims"][review_index] = self.make_signed_proof(
+            "independent_review", "AuditorB", self.base / "ExecutorA.key", trust)
+        public_key = (trust / "ExecutorA.pem").read_bytes()
+        for encoding in (public_key, public_key + b"\n"):
+            with self.subTest(extra_newline=encoding != public_key):
+                (trust / "AuditorB.pem").write_bytes(encoding)
+                result = self.fake_assess(policy, complete=True, trust=trust)
+                self.assertTrue(result["signatures_verified_externally"])
+                self.assertFalse(result["certified"])
+                self.assertIn("Independent reviewer shares an executor public key",
+                              result["blockers"])
+
+
 if __name__ == "__main__":
     unittest.main()
