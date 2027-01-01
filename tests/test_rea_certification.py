@@ -416,5 +416,23 @@ class CertificationTests(unittest.TestCase):
                               result["blockers"])
 
 
+    @unittest.skipUnless(shutil.which("openssl"), "OpenSSL unavailable")
+    def test_unsupported_public_key_algorithm_is_rejected(self):
+        policy, trust = self.make_trusted_full_policy()
+        private_key = self.base / "unsupported-ec.key"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt",
+             "ec_paramgen_curve:P-256", "-out", str(private_key)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=True)
+        with (trust / "AuditorB.pem").open("wb") as dest:
+            subprocess.run(
+                ["openssl", "pkey", "-in", str(private_key), "-pubout"],
+                stdout=dest, stderr=subprocess.PIPE, check=True)
+        policy["claims"][CLAIMS.index("independent_review")] = self.make_signed_proof(
+            "independent_review", "AuditorB", private_key, trust)
+        with self.assertRaisesRegex(CertificateError, "supported RSA public key"):
+            self.fake_assess(policy, complete=True, trust=trust)
+
+
 if __name__ == "__main__":
     unittest.main()
