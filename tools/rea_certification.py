@@ -75,11 +75,12 @@ def verify_claim_policy(policy):
     if not isinstance(policy, dict) or policy.get("schema") != "rea-certification-v1":
         raise CertificateError("Invalid certification schema")
     records = policy.get("claims")
-    if not isinstance(records, list) or [x.get("id") for x in records
-                                         if isinstance(x, dict)] != list(CLAIMS):
+    if (not isinstance(records, list) or
+            not all(isinstance(x, dict) for x in records) or
+            [x.get("id") for x in records] != list(CLAIMS)):
         raise CertificateError("Missing, duplicate or unordered certification gate")
     for claim in records:
-        if claim["status"] not in ("pending", "verified"):
+        if claim.get("status") not in ("pending", "verified"):
             raise CertificateError("Unknown gate status")
         fields = ("receipt", "receipt_sha256", "signature", "signer")
         if claim["status"] == "pending":
@@ -137,8 +138,8 @@ def check_scenario_matrix(root, matrix_ref):
     for category in SCENARIO_CATEGORIES:
         cases = data.get(category)
         if (not isinstance(cases, list) or not cases
-                or len(set(cases)) != len(cases)
-                or not all(isinstance(x, str) and x for x in cases)):
+                or not all(isinstance(x, str) and x for x in cases)
+                or len(set(cases)) != len(cases)):
             raise CertificateError(
                 "Scenario matrix missing distinct cases for category: " + category)
         counts[category] = len(cases)
