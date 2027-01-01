@@ -94,7 +94,7 @@ O revisor/autor assina os bytes exatos do JSON. Exemplo com chave privada **fora
 
 Registre em docs/certification/claims.json a referência ao recibo, seu SHA-256, assinatura e o ID do revisor. Chaves públicas de confiança devem ser obtidas e autenticadas **fora do repositório**, em diretório como /outside/trusted/ExecutorA.pem. Nunca admitir chave pública adicionada pelo mesmo PR como raiz autossuficiente de confiança. Nunca versionar chaves privadas.
 
-A validação criptográfica utiliza openssl dgst -sha256 -verify contra a chave externa. Modificação de recibo, de documento citado ou do scope.json invalida a evidência. Os critérios de assinatura também exigem revisor independente diferente dos executores.
+A validação criptográfica utiliza openssl dgst -sha256 -verify contra a chave externa. Modificação de recibo, de documento citado ou do scope.json invalida a evidência. Os critérios de assinatura também exigem revisor independente diferente dos executores. A verificação de confiança aceita chaves RSA suportadas e compara a impressão digital SHA-256 da identidade pública RSA (módulo e expoente em DER PKCS#1), bloqueando a certificação se a chave do revisor coincidir com a de um executor. O verificador usa a chave pública canônica original para verificar a assinatura; algoritmos sem regra de identidade implementada são rejeitados explicitamente. Chaves distintas são condição necessária, mas não comprovam por si mesmas que os operadores sejam pessoas independentes.
 
 ## Comandos reproduzíveis
 

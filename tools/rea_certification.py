@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from .rea_coverage import measure
 from .rea_progress import validate as validate_tasks
@@ -211,6 +212,7 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
     scenario_summary = check_scenario_matrix(root, data.get("scenario_matrix"))
     check_prohibited_content(data)
     evidence_type = check_evidence_type(data, record["id"])
+    key_fingerprint = None
     if trusted_keys is not None:
         base, trust = pathlib.Path(root).resolve(), pathlib.Path(trusted_keys).resolve()
         if base == trust or base in trust.parents:
@@ -220,11 +222,31 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
             raise CertificateError("Missing external trusted signer key")
         if not shutil.which("openssl"):
             raise CertificateError("OpenSSL needed to verify attestations")
-        p = subprocess.run(
-            ["openssl", "dgst", "-sha256", "-verify", str(key),
-             "-signature", str(signature), str(receipt)],
+        canonical = subprocess.run(
+            ["openssl", "pkey", "-pubin", "-in", str(key), "-outform", "DER"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20,
             check=False)
+        if canonical.returncode or not canonical.stdout:
+            raise CertificateError("Trusted signer public key is invalid")
+        # Verify the exact public key and derive its mathematical RSA identity.
+        # Other algorithms are not accepted until their identity rules are defined.
+        with tempfile.TemporaryDirectory(prefix="rea-review-key-") as key_dir:
+            canonical_key = pathlib.Path(key_dir) / "public.der"
+            canonical_key.write_bytes(canonical.stdout)
+            rsa_identity = subprocess.run(
+                ["openssl", "rsa", "-pubin", "-inform", "DER",
+                 "-in", str(canonical_key), "-RSAPublicKey_out", "-outform", "DER"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20,
+                check=False)
+            if rsa_identity.returncode or not rsa_identity.stdout:
+                raise CertificateError("Trusted signer must use a supported RSA public key")
+            key_fingerprint = hashlib.sha256(rsa_identity.stdout).hexdigest()
+            p = subprocess.run(
+                ["openssl", "dgst", "-sha256", "-keyform", "DER",
+                 "-verify", str(canonical_key), "-signature", str(signature),
+                 str(receipt)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20,
+                check=False)
         if p.returncode or b"Verified OK" not in p.stdout:
             raise CertificateError("Cryptographic signature rejected")
     return {
@@ -233,6 +255,7 @@ def check_receipt(root, record, scope_sha, archive_sha, trusted_keys=None):
         "total_functions": contract_summary["total_functions"],
         "scenario_matrix": scenario_summary,
         "evidence_type": evidence_type,
+        "key_fingerprint": key_fingerprint,
     }
 
 
@@ -265,6 +288,12 @@ def assess(root, policy, trusted_keys=None):
         if auditor in {x["signer"] for name, x in receipt_proofs.items()
                        if name != "independent_review"}:
             blockers.append("Independent reviewer is also evidence executor")
+        elif trusted_keys is not None:
+            auditor_key = receipt_proofs["independent_review"]["key_fingerprint"]
+            if auditor_key in {
+                    proof["key_fingerprint"] for name, proof in receipt_proofs.items()
+                    if name != "independent_review"}:
+                blockers.append("Independent reviewer shares an executor public key")
         if receipt_proofs["windows7_x86"]["artifacts"] == receipt_proofs["windows7_x64"]["artifacts"]:
             blockers.append("Windows 7 x86/x64 receipts use identical artifacts")
     if trusted_keys is None:
